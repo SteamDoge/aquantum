@@ -669,6 +669,12 @@ class _PdfReaderScreenState extends State<PdfReaderScreen>
                 onTextSelectionChange: (selection) =>
                     selectionActive = selection.hasSelectedText,
               ),
+              // pdfrx answers a long press or right click away from text with
+              // a "select all" menu over the page; only text opens a menu.
+              onGeneralTap: (_, _, details) =>
+                  details.tapOn == PdfViewerPart.background &&
+                  (details.type == PdfViewerGeneralTapType.longPress ||
+                      details.type == PdfViewerGeneralTapType.secondaryTap),
               onPageChanged: (number) {
                 if (number != null) save(number - 1);
               },

@@ -22,7 +22,6 @@ const Map<String, String> enStrings = {
   '从资料库打开一份文件，阅读记录会显示在这里。':
       'Open a file from your library and your reading history will appear here.',
   '继续阅读': 'Continue reading',
-  '查看记录': 'History',
   '文件操作': 'File actions',
   '最近会话': 'Recent sessions',
   '已移除文件': 'Removed files',

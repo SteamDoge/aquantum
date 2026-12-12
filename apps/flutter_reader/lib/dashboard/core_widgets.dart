@@ -155,22 +155,7 @@ List<DashboardDefinition> coreDashboardWidgets({
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(child: title(hero ? tr('继续阅读') : tr('最近阅读'))),
-            if (hero)
-              Flexible(
-                child: TextButton(
-                  onPressed: onStatistics,
-                  child: Text(
-                    tr('查看记录'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-          ],
-        ),
+        title(hero ? tr('继续阅读') : tr('最近阅读')),
         if (books.isEmpty)
           Padding(
             padding: EdgeInsets.symmetric(vertical: 16),

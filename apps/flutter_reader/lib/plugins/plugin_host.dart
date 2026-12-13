@@ -17,7 +17,6 @@ import 'plugin_instance.dart';
 import 'plugin_storage.dart';
 import 'plugin_system.dart';
 import '../l10n/l10n.dart';
-import '../data/core_messages.dart';
 
 /// Explicit ports; plugins never receive ReaderApi or filesystem paths.
 class PluginHostServices {
@@ -408,43 +407,13 @@ class PluginHostSession {
             Map<String, dynamic>.from(await services.api.call('snapshot')),
           );
           _check(PluginPermission.libraryImport);
-          final plan = Map<String, dynamic>.from(
-            await services.api.call('preview_import', {
-              'target': snapshot.inbox,
-              'files': [
-                {'name': args['name'], 'data': data},
-              ],
-            }),
-          );
-          if ((plan['issues'] as List).isNotEmpty) {
-            throw StateError(
-              tr('导入预览存在异常：{value}', {
-                'value': (plan['issues'] as List).map(coreText).join(tr('；')),
-              }),
-            );
-          }
-          _check(PluginPermission.libraryImport);
-          final result = await services.api.call('commit_import', {
-            'task': plan['task'],
-            'base_revision': plan['base_revision'],
-            'target': plan['target'],
-            'projects': [
-              for (final project in plan['projects'])
-                {'id': project['id'], 'name': project['name']},
+          // Plugins import without a preview: the same planning, and any
+          // issue stops the import.
+          final result = await services.api.call('import_files', {
+            'target': snapshot.inbox,
+            'files': [
+              {'name': args['name'], 'data': data},
             ],
-            'books': [
-              for (final book in plan['books'])
-                {
-                  'id': book['id'],
-                  'title': book['title'],
-                  'project': book['project'],
-                  'resources': [
-                    for (final resource in book['resources']) resource['id'],
-                  ],
-                },
-            ],
-            'skip_issues': false,
-            'append': null,
           });
           services.onImported();
           unawaited(

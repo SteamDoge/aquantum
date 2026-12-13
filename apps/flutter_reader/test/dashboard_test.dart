@@ -47,11 +47,13 @@ class ManualClock extends Stopwatch {
 class SessionApi implements ReaderApi {
   final sessions = <String, Map<String, dynamic>>{};
   bool fail = false;
+  int calls = 0;
   @override
   Future<dynamic> call(
     String method, [
     Map<String, dynamic> args = const {},
   ]) async {
+    calls++;
     if (fail) throw StateError('disk unavailable');
     sessions[args['id']] = Map.of(args);
     return null;
@@ -174,6 +176,11 @@ void main() {
       clock.add(500);
       now = now.add(const Duration(milliseconds: 500));
       await tracker.pause();
+      // A dispose after an explicit exit repeats the same checkpoint; it must
+      // not write again (each write bumps the library revision).
+      final written = api.calls;
+      await tracker.pause();
+      expect(api.calls, written);
       clock.add(60000);
       expect(
         api.sessions.values.fold<int>(
@@ -209,6 +216,24 @@ void main() {
       expect(await recoverReadingCheckpoints(api), isEmpty);
     },
   );
+  test('a closed session ignores events that arrive while leaving', () async {
+    final api = SessionApi(), clock = ManualClock();
+    final tracker = ReadingTracker(api, 'book', clock: clock)..total = 3;
+    tracker.resume();
+    clock.add(700);
+    await tracker.close();
+    final written = api.calls;
+    expect(api.sessions.values.single['elapsed_ms'], 700);
+    // The reader saving its place reports the position again; that must not
+    // restart the clock or write once more from dispose.
+    tracker
+      ..position = 2
+      ..resume();
+    expect(clock.isRunning, false);
+    await tracker.pause();
+    await tracker.flush();
+    expect(api.calls, written);
+  });
   test(
     'same snapshot supplies consistent today, year, streak and stable book references',
     () async {

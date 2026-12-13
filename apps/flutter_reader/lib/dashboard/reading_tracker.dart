@@ -29,6 +29,14 @@ class ReadingTracker {
   int elapsed = 0, position = 0, total = 0;
   String? error;
   Future<void> _pending = Future.value();
+
+  /// The last checkpoint the core accepted. Repeating it (an exit flush and
+  /// then the dispose flush) would only bump the library revision and make an
+  /// open import preview stale.
+  String? _saved;
+
+  /// Set once the reader leaves; see [close].
+  bool _closed = false;
   ReadingTracker(
     this.api,
     this.book, {
@@ -41,7 +49,7 @@ class ReadingTracker {
     startedAt = this.now().millisecondsSinceEpoch;
   }
   void resume() {
-    if (total > 0) clock.start();
+    if (total > 0 && !_closed) clock.start();
   }
 
   void sample() {
@@ -78,8 +86,18 @@ class ReadingTracker {
     return flush();
   }
 
+  /// Ends the session with its last checkpoint when the reader leaves. Later
+  /// resumes and flushes do nothing: an event that arrives while the reader
+  /// is still saving its place must not write again behind whatever the
+  /// library shows next (such as an import preview).
+  Future<void> close() {
+    final last = pause();
+    _closed = true;
+    return last;
+  }
+
   Future<void> flush() {
-    if (total <= 0) return Future.value();
+    if (total <= 0 || _closed) return Future.value();
     final payload = <String, dynamic>{
       'id': id,
       'actor': '00000000-0000-0000-0000-000000000000',
@@ -90,15 +108,18 @@ class ReadingTracker {
       'position': position,
       'total': total,
     };
+    final encoded = jsonEncode(payload);
     final future = _pending.then((_) async {
+      if (encoded == _saved) return;
       try {
         final prefs = await SharedPreferences.getInstance();
         final key = 'reading-pending.v1.${payload['id']}';
-        if (!await prefs.setString(key, jsonEncode(payload))) {
+        if (!await prefs.setString(key, encoded)) {
           throw StateError(tr('阅读统计暂存失败'));
         }
         await api.call('reading_checkpoint', payload);
         await prefs.remove(key);
+        _saved = encoded;
         error = null;
       } catch (e) {
         error = e.toString();

@@ -756,7 +756,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen>
       canPop: exiting,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop || exiting) return;
-        await tracker.pause();
+        await tracker.close();
         if (!mounted) return;
         setState(() => exiting = true);
         await WidgetsBinding.instance.endOfFrame;

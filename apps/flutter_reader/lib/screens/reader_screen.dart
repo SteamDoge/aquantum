@@ -1404,7 +1404,7 @@ class _ReaderScreenState extends State<_CoreReaderScreen>
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop || exiting) return;
         await saveComicAnchor();
-        await tracker.pause();
+        await tracker.close();
         if (!mounted) return;
         if (tracker.error != null) {
           ScaffoldMessenger.of(this.context).showSnackBar(

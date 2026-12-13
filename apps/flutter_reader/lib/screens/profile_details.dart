@@ -259,7 +259,7 @@ class ProfileDetails extends StatelessWidget {
                     value: sizeLabel(storage['database_bytes'] as num),
                   ),
                   AqRow(
-                    title: tr('待处理导入与残留'),
+                    title: tr('未完成导入与残留'),
                     value: sizeLabel(
                       (storage['retained_unreferenced_bytes'] as num) +
                           (storage['incomplete_bytes'] as num) +

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 AQuantum Reader contributors.
 import 'dart:async';
-import 'package:aquantum_reader/screens/import_preview.dart';
+import 'package:aquantum_reader/screens/import_screen.dart';
 import 'library_test.dart' show TestApi;
 import 'dart:ui' as ui;
 import 'package:aquantum_reader/data/models.dart';
@@ -13,7 +13,132 @@ import 'package:aquantum_reader/reader/reader_image_viewport.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// A library whose version can move on while an import screen is open.
+class _ImportApi extends TestApi {
+  int revision = 1;
+  bool failPreview = false;
+  final previews = <Object?>[], commits = <Object?>[], cancels = <Object?>[];
+  @override
+  Future<dynamic> call(
+    String method, [
+    Map<String, dynamic> args = const {},
+  ]) async {
+    switch (method) {
+      case 'snapshot':
+        final snapshot = await super.call(method, args);
+        snapshot['catalog']['revision'] = revision;
+        return snapshot;
+      case 'preview_import':
+        previews.add(args['paths']);
+        if (failPreview) throw StateError('没有可导入内容');
+        return {
+          'target': 'inbox',
+          'projects': [],
+          'books': [
+            {
+              'id': 'b',
+              'title': 'Chosen',
+              'project': 'inbox',
+              'format': 'Txt',
+              'resources': [
+                {'id': 'r', 'bytes': 1},
+              ],
+            },
+          ],
+          'issues': [],
+          'task': 'qa',
+          'base_revision': revision,
+        };
+      case 'commit_import':
+        commits.add(args['base_revision']);
+        if (args['base_revision'] != revision) throw StateError('stale');
+        return {
+          'task': 'qa',
+          'projects': [],
+          'books': ['new-book'],
+        };
+      case 'cancel_import':
+        cancels.add(args['task']);
+        return null;
+    }
+    return super.call(method, args);
+  }
+}
+
+/// Opens the import screen with a file already chosen, as "Import to AQ"
+/// does, and records what it pops.
+Future<List<List<String>?>> _openImport(
+  WidgetTester tester,
+  _ImportApi api,
+) async {
+  final popped = <List<String>?>[];
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () async =>
+              popped.add(await showImport(context, api, 'inbox', ['a.txt'])),
+          child: const Text('open'),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+  return popped;
+}
+
 void main() {
+  testWidgets('a stale import is re-read and confirmed again', (tester) async {
+    final api = _ImportApi();
+    final popped = await _openImport(tester, api);
+    expect(api.previews, [
+      ['a.txt'],
+    ]);
+    expect(find.text('Chosen'), findsOneWidget);
+    api.revision = 2;
+    await tester.tap(find.text('确认导入副本'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('资料库在预览后有变化'), findsOneWidget);
+    expect(popped, isEmpty);
+    await tester.tap(find.text('确认导入副本'));
+    await tester.pumpAndSettle();
+    expect(api.commits, [1, 2]);
+    expect(api.cancels, isEmpty);
+    expect(popped, [
+      ['new-book'],
+    ]);
+  });
+  testWidgets('cancel and back both end the preview without importing', (
+    tester,
+  ) async {
+    final api = _ImportApi();
+    var popped = await _openImport(tester, api);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(api.cancels, ['qa']);
+    expect(popped, [null]);
+    popped = await _openImport(tester, api);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    expect(await navigator.maybePop(), isTrue);
+    await tester.pumpAndSettle();
+    expect(api.cancels, ['qa', 'qa']);
+    expect(api.commits, isEmpty);
+    expect(popped, [null]);
+  });
+  testWidgets('a file that cannot be previewed is reported and kept', (
+    tester,
+  ) async {
+    final api = _ImportApi()..failPreview = true;
+    final popped = await _openImport(tester, api);
+    expect(find.textContaining('没有可导入内容'), findsOneWidget);
+    expect(find.textContaining('原文件未改动'), findsOneWidget);
+    expect(find.text('确认导入副本'), findsNothing);
+    await tester.tap(find.text('关闭'));
+    await tester.pumpAndSettle();
+    expect(api.cancels, isEmpty);
+    expect(popped, [null]);
+  });
   test(
     'bounded runs preserve a million source characters and surrogate pairs',
     () {
@@ -55,21 +180,15 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: ImportPreviewScreen(
-          api: TestApi(),
-          plan: {
-            'target': 'inbox',
-            'projects': [],
-            'books': [],
-            'issues': [],
-            'task': 'qa',
-            'base_revision': 0,
-          },
+        home: ImportScreen(
+          api: _ImportApi(),
+          target: 'inbox',
+          paths: ['a.txt'],
         ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('资料库'), findsOneWidget);
+    expect(find.text('资料库'), findsWidgets);
     expect(find.text('收件箱'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });

@@ -7,7 +7,6 @@ import 'package:crypto/crypto.dart';
 import '../data/models.dart';
 import '../data/reader_api.dart';
 import '../l10n/l10n.dart';
-import '../data/core_messages.dart';
 
 /// A private reading session never adds the source to the user's main library.
 class PluginReaderSession {
@@ -49,37 +48,11 @@ class PluginReaderSession {
       final book = snapshot.books.first;
       return PluginReaderSession(api, book, snapshot.position(book));
     }
-    final plan = await api.call('preview_import', {
+    await api.call('import_files', {
       'target': snapshot.inbox,
       'files': [
         {'name': name, 'data': base64Encode(bytes)},
       ],
-    });
-    if ((plan['issues'] as List).isNotEmpty) {
-      throw StateError(
-        tr('直接阅读的文件预览失败：{value}', {
-          'value': (plan['issues'] as List).map(coreText).join(tr('；')),
-        }),
-      );
-    }
-    await api.call('commit_import', {
-      'task': plan['task'],
-      'base_revision': plan['base_revision'],
-      'target': plan['target'],
-      'projects': [
-        for (final p in plan['projects']) {'id': p['id'], 'name': p['name']},
-      ],
-      'books': [
-        for (final b in plan['books'])
-          {
-            'id': b['id'],
-            'title': b['title'],
-            'project': b['project'],
-            'resources': [for (final r in b['resources']) r['id']],
-          },
-      ],
-      'skip_issues': false,
-      'append': null,
     });
     final opened = LibrarySnapshot(
       Map<String, dynamic>.from(await api.call('snapshot')),

@@ -44,7 +44,6 @@ impl Session {
                 | "task_resume"
                 | "storage_tasks"
                 | "task_discard"
-                | "discard_import_task"
         ) {
             return None;
         }
@@ -148,23 +147,6 @@ impl Session {
                     Ok(Value::Null)
                 }
                 "storage_tasks" => self.storage_tasks(),
-                "discard_import_task" => {
-                    let task = id(args, "task")?;
-                    let path = self.staging.join(task.to_string());
-                    self.import_plan(task)?;
-                    self.reader.blobs.release_import_pins(task).map_err(error)?;
-                    if !path.join("discarded.json").exists() {
-                        let mut file = fs::OpenOptions::new()
-                            .write(true)
-                            .create_new(true)
-                            .open(path.join("discarded.json"))
-                            .map_err(error)?;
-                        use std::io::Write;
-                        file.write_all(serde_json::to_string(&json!({"version":1,"task":task,"reason":"用户明确放弃恢复；原计划和暂存保留"})).map_err(error)?.as_bytes()).map_err(error)?;
-                        file.sync_all().map_err(error)?;
-                    }
-                    Ok(Value::Null)
-                }
                 _ => unreachable!(),
             }
         })())
@@ -216,21 +198,11 @@ impl Session {
             json!({"usage":self.reader.blobs.usage(&c).map_err(error)?,"available_bytes":aq_local::available_storage(&self.library).map_err(error)?,"pinned_resources":pins.len(),"books":books,"projects":projects}),
         )
     }
-    /// One list for every stored task. Import, cleanup, backup and restore all
-    /// report the same fields so the client needs no per-kind rules.
+    /// One list for every stored task. Cleanup, backup and restore all report
+    /// the same fields so the client needs no per-kind rules. Imports are not
+    /// tasks: each preview is confirmed or cancelled while it is open.
     fn storage_tasks(&self) -> Result<Value, String> {
         let mut tasks = vec![];
-        for item in self.import_tasks()? {
-            let restart = if item.status == "completed" {
-                "none"
-            } else {
-                "reopen_preview"
-            };
-            // Only a task that is neither abandoned nor finished can be given up; giving it up never deletes its plan or staging.
-            let discardable = matches!(item.status, "pending" | "error");
-            tasks.push(json!({"task":item.task,"kind":"import","phase":item.status,"completed":if item.status=="completed"{item.books}else{0},"total":item.books,"error":item.error,"cancellable":false,"discardable":discardable,
-                "restart":restart}));
-        }
         let cleanup_keys = |state: &Value| {
             state["confirmed"]["keys"]
                 .as_array()

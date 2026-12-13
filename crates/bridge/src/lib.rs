@@ -2,7 +2,7 @@
 // Copyright (C) 2026 AQuantum Reader contributors.
 //! Narrow JSON C ABI for Flutter. UI never writes SQLite or source resources.
 mod book_metadata;
-mod import_tasks;
+mod importing;
 mod maintenance;
 mod plugin;
 mod session;
@@ -106,30 +106,19 @@ fn call(input: &str) -> Result<Value, String> {
         "preview_import" => Ok(json!(
             s.preview_import(serde_json::from_value(a).map_err(|e| e.to_string())?)?
         )),
-        "import_plan" => s.import_preview_value(id("task")?),
-        "save_import_draft" => {
-            s.save_import_draft(&serde_json::from_value(a).map_err(|e| e.to_string())?)?;
-            Ok(Value::Null)
-        }
-        "import_tasks" => Ok(json!(s.import_tasks()?)),
         "preview_image" => {
             use base64::{Engine, engine::general_purpose::STANDARD};
-            let plan = s.import_plan(id("task")?)?;
-            let resource_id = id("resource")?;
-            let resource = plan
-                .books
-                .iter()
-                .filter(|b| b.format == aq_domain::Format::Comic)
-                .flat_map(|b| &b.resources)
-                .find(|r| r.id == resource_id)
-                .ok_or("预览页面不存在")?;
-            Ok(json!(STANDARD.encode(
-                aq_local::read_preview_resource(resource).map_err(|e| e.to_string())?
-            )))
+            Ok(json!(
+                STANDARD.encode(s.preview_resource(id("task")?, id("resource")?)?)
+            ))
         }
         "commit_import" => Ok(json!(
             s.commit_import(serde_json::from_value(a).map_err(|e| e.to_string())?)?
         )),
+        "cancel_import" => {
+            s.cancel_import(id("task")?)?;
+            Ok(Value::Null)
+        }
         "reorder_pages" => {
             let order: Vec<Id> = serde_json::from_value(a.get("pages").cloned().ok_or("缺少页序")?)
                 .map_err(|e| e.to_string())?;

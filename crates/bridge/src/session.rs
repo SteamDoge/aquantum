@@ -3,7 +3,7 @@
 //! Filesystem work behind the native command boundary; independent of any UI.
 use aq_application::{BlobStore, Reader};
 use aq_domain::{Catalog, CompletedImport, Format, Id, Location};
-use aq_local::{LocalBlobs, SqliteRepository, StorageUsage, plan_import};
+use aq_local::{LocalBlobs, SqliteRepository, StorageUsage};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -71,6 +71,8 @@ impl Session {
             display_version: include_str!("../../../VERSION").trim(),
         })
     }
+    /// Imports in-memory files without a preview (samples, plugins). They are
+    /// planned exactly like a previewed import, and any issue stops it.
     pub fn ingest(
         &mut self,
         files: Vec<IncomingFile>,
@@ -81,7 +83,8 @@ impl Session {
         }
         let catalog = self.reader.catalog().map_err(error)?;
         catalog.project(target).map_err(error)?;
-        let task = self.staging.join(Id::new_v4().to_string());
+        let id = Id::new_v4();
+        let task = self.task_path(id);
         fs::create_dir(&task).map_err(error)?;
         let mut paths = vec![];
         let mut names = std::collections::HashSet::new();
@@ -110,56 +113,17 @@ impl Session {
             output.sync_all().map_err(error)?;
             paths.push(path);
         }
-        paths
-            .sort_by(|a, b| aq_domain::natural_compare(&a.to_string_lossy(), &b.to_string_lossy()));
-        let has_folders = paths.iter().any(|p| p.parent() != Some(task.as_path()));
-        let plan = if has_folders {
-            plan_import(&catalog, &self.library, &task, target).map_err(error)?
-        } else {
-            let mut combined =
-                plan_import(&catalog, &self.library, &paths[0], target).map_err(error)?;
-            let first_books = std::mem::take(&mut combined.books);
-            let mut books = vec![];
-            let mut images = vec![];
-            for (index, path) in paths.iter().enumerate() {
-                let item_books = if index == 0 {
-                    first_books.clone()
-                } else {
-                    let item = plan_import(&catalog, &self.library, path, target).map_err(error)?;
-                    combined.issues.extend(item.issues);
-                    item.books
-                };
-                for book in item_books {
-                    if book.format == Format::Comic {
-                        images.extend(book.resources);
-                    } else {
-                        books.push(book);
-                    }
-                }
-            }
-            if !images.is_empty() {
-                books.push(aq_application::PlannedBook {
-                    id: Id::new_v4(),
-                    project: target,
-                    title: images[0]
-                        .original_name
-                        .rsplit_once('.')
-                        .map(|(s, _)| s)
-                        .unwrap_or("图片集")
-                        .to_string(),
-                    format: Format::Comic,
-                    resources: images,
-                });
-            }
-            combined.books = books;
-            combined
-        };
-        let result = self.reader.import(&plan, false).map_err(error)?;
-        // End only this successful staging transaction. Failed imports remain visible.
-        for path in &paths {
-            let _ = fs::remove_file(path);
+        // Names with folders keep their structure as projects.
+        if paths.iter().any(|p| p.parent() != Some(task.as_path())) {
+            paths = vec![task.clone()];
         }
-        remove_empty_directories(&task);
+        let plan = self.plan_sources(&catalog, id, &task, target, &paths)?;
+        if !plan.issues.is_empty() {
+            return Err(format!("导入存在异常：{}", plan.issues.join("；")));
+        }
+        let result = self.reader.import(&plan, false).map_err(error)?;
+        // The copies are in the library now. Failed imports remain visible.
+        self.end_staging(id)?;
         Ok(result)
     }
     pub fn image(&self, book: Id, page: Id) -> Result<String, String> {
@@ -297,17 +261,6 @@ fn directory_bytes(path: &Path) -> Result<u64, String> {
     }
     Ok(sum)
 }
-fn remove_empty_directories(path: &Path) {
-    if let Ok(entries) = fs::read_dir(path) {
-        for entry in entries.flatten() {
-            if entry.file_type().is_ok_and(|t| t.is_dir()) {
-                remove_empty_directories(&entry.path());
-            }
-        }
-    }
-    let _ = fs::remove_dir(path);
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

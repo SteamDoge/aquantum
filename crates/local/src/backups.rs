@@ -32,7 +32,6 @@ const EXTRA_DIRS: &[&str] = &[
     "library/retired-resource-pins",
     "library/maintenance-tasks",
     "library/discarded-task-receipts",
-    "import-staging",
     "modules",
     "restoration-origins",
     "device-preference-history",
@@ -76,7 +75,6 @@ pub struct RecoveredLibrary {
     pub notes: usize,
     pub source_revision: u64,
     pub device_preferences: serde_json::Value,
-    pub missing_external_sources: usize,
 }
 fn hash(data: &[u8]) -> String {
     format!("{:x}", Sha256::digest(data))
@@ -840,13 +838,6 @@ impl LocalBlobs {
                     return Err(storage("备份资源与目录校验值不匹配"));
                 }
             }
-            let completed: HashSet<_> = catalog.imports.iter().map(|i| i.task).collect();
-            let missing = rebase_import_plans(
-                &app,
-                &PathBuf::from(&manifest.source_root),
-                &destination,
-                &completed,
-            )?;
             let mut repository = SqliteRepository::open(&app.join("library"))?;
             catalog.revision = 1;
             repository.save(0, &catalog)?;
@@ -870,7 +861,6 @@ impl LocalBlobs {
                 notes: catalog.notes.len(),
                 source_revision: manifest.catalog_revision,
                 device_preferences: preferences,
-                missing_external_sources: missing,
             };
             save_new_json(&app, "recovery.json", &result)?;
             fs::rename(&app, &destination).map_err(storage)?;
@@ -941,104 +931,4 @@ pub fn inspect_backup(source: &Path) -> Result<BackupManifest> {
         return Err(storage("备份缺少文件"));
     }
     Ok(manifest)
-}
-fn rebase_import_plans(
-    app: &Path,
-    old_root: &Path,
-    new_root: &Path,
-    completed: &HashSet<Id>,
-) -> Result<usize> {
-    let directory = app.join("import-staging");
-    if !directory.exists() {
-        return Ok(0);
-    }
-    let mut missing = 0;
-    for entry in fs::read_dir(&directory).map_err(storage)? {
-        let entry = entry.map_err(storage)?;
-        if !entry.file_type().map_err(storage)?.is_dir() {
-            continue;
-        }
-        let path = entry.path().join("plan.json");
-        if !path.exists() {
-            continue;
-        }
-        let mut plan: aq_application::ImportPlan = read_json(&path, SMALL_JSON)?;
-        if completed.contains(&plan.task) {
-            continue;
-        }
-        let mut task_missing = 0;
-        for resource in plan.books.iter_mut().flat_map(|b| &mut b.resources) {
-            if let Ok(relative) = resource.source.strip_prefix(old_root)
-                && relative.starts_with("import-staging")
-                && crate::safe_relative(&relative.to_string_lossy()).is_ok()
-                && app.join(relative).is_file()
-            {
-                let staged = fs::canonicalize(app.join(relative)).map_err(storage)?;
-                if !staged
-                    .starts_with(fs::canonicalize(app.join("import-staging")).map_err(storage)?)
-                {
-                    return Err(storage("恢复计划来源越出暂存目录"));
-                }
-                ensure_regular_path(&staged)?;
-                resource.source = new_root.join(relative);
-            } else {
-                missing += 1;
-                task_missing += 1;
-            }
-        }
-        let before = entry
-            .path()
-            .join(format!("before-restore-plan-{}.json", Id::new_v4()));
-        fs::rename(&path, before).map_err(storage)?;
-        save_new_json(&entry.path(), "plan.json", &plan)?;
-        if task_missing > 0
-            && !entry
-                .path()
-                .join("external-sources-require-selection.json")
-                .exists()
-        {
-            save_new_json(
-                &entry.path(),
-                "external-sources-require-selection.json",
-                &serde_json::json!({"version":1,"reason":"外部来源未包含在备份中；需要重新选择后才能继续"}),
-            )?;
-        }
-    }
-    Ok(missing)
-}
-
-#[cfg(test)]
-mod recovery_path_tests {
-    use super::*;
-    use aq_application::Repository;
-    #[test]
-    fn restored_import_plans_cannot_rebase_parent_segments_outside_staging() {
-        let temp = tempfile::tempdir().unwrap();
-        let app = temp.path().join("app");
-        let task = app.join("import-staging/task");
-        fs::create_dir_all(&task).unwrap();
-        let outside = app.join("outside.txt");
-        fs::write(&outside, b"must not become a staged source").unwrap();
-        let library = app.join("library");
-        let c = crate::SqliteRepository::open(&library)
-            .unwrap()
-            .load()
-            .unwrap();
-        let mut plan = crate::plan_import(&c, &library, &outside, c.inbox).unwrap();
-        let old_root = temp.path().join("old-root");
-        plan.books[0].resources[0].source = old_root.join("import-staging/../outside.txt");
-        fs::write(task.join("plan.json"), serde_json::to_vec(&plan).unwrap()).unwrap();
-        let new_root = temp.path().join("recovered");
-        assert_eq!(
-            rebase_import_plans(&app, &old_root, &new_root, &HashSet::new()).unwrap(),
-            1
-        );
-        assert!(
-            task.join("external-sources-require-selection.json")
-                .exists()
-        );
-        let rebased: aq_application::ImportPlan =
-            read_json(&task.join("plan.json"), SMALL_JSON).unwrap();
-        assert!(!rebased.books[0].resources[0].source.starts_with(&new_root));
-    }
 }

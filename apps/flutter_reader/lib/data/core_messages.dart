@@ -36,6 +36,12 @@ final List<(RegExp, String Function(RegExpMatch))> _wrapped = [
     (m) => tr('版本冲突：{detail}；请刷新后重试', {'detail': coreText(m[1])}),
   ),
   (
+    RegExp(r'^导入存在异常：(.*)$', dotAll: true), // l10n-keep
+    (m) => tr('导入存在异常：{detail}', {
+      'detail': m[1]!.split('；').map(coreText).join(tr('；')),
+    }),
+  ),
+  (
     RegExp(r'^暂不支持：(.*)$', dotAll: true), // l10n-keep
     (m) => tr('暂不支持：{detail}', {'detail': coreText(m[1])}),
   ),

@@ -61,7 +61,9 @@ const Map<String, String> enStrings = {
   '组件布局保存失败': 'Couldn\'t save the widget layout',
   '主页': 'Home',
   '阅读统计': 'Stats',
-  '导入文件': 'Import files',
+  '导入文件': 'Import a file',
+  '导入文件夹': 'Import a folder',
+  '选择要导入的文件夹': 'Choose a folder to import',
   '管理组件': 'Manage widgets',
   '搜索书名、项目或内容': 'Search titles, projects or text',
   '添加你的第一个组件': 'Add your first widget',
@@ -118,7 +120,6 @@ const Map<String, String> enStrings = {
   '封面编号无效': 'Invalid cover ID',
   '系统存储操作失败，原文件和暂存保留。':
       'A system storage operation failed. The original file and staged data are kept.',
-  '选择导入文件夹': 'Choose a folder to import',
   '重新选择保存目录': 'Choose the save folder again',
   '正文副本不存在：{path}': 'Text copy not found: {path}',
   '正文副本大小改变': 'The text copy changed size',
@@ -325,7 +326,6 @@ const Map<String, String> enStrings = {
   '文件超过16MiB': 'The file is over 16 MiB',
   '文件不存在或超过16MiB': 'The file doesn\'t exist or is over 16 MiB',
   '插件Hook取消了导入': 'A plugin hook canceled the import',
-  '导入预览存在异常：{value}': 'The import preview has problems: {value}',
   '未知插件服务': 'Unknown plugin service',
   '文件数据过大': 'File data is too large',
   '插件清单无效；仅支持 javascript-v1 与编译后的 JavaScript 入口':
@@ -412,7 +412,6 @@ const Map<String, String> enStrings = {
   '存在未完成的插件导入，文件已保留': 'An unfinished plugin import exists; its files are kept',
   '插件包过大或不是普通文件': 'The plugin package is too large or not a regular file',
   '一个插件包未加载：{error}': 'A plugin package wasn\'t loaded: {error}',
-  '直接阅读的文件预览失败：{value}': 'Preview failed for the file to read: {value}',
   '此文件没有可阅读内容': 'This file has nothing to read',
   '插件运行时已停止': 'The plugin runtime has stopped',
   '插件任务超时，运行实例已终止': 'The plugin task timed out; the instance was stopped',
@@ -575,18 +574,7 @@ const Map<String, String> enStrings = {
   '恢复默认封面': 'Restore default cover',
   '保存后使用默认封面': 'The default cover is used after saving',
   '确认并保存': 'Confirm and save',
-  '选择文件 / ZIP / CBZ': 'Choose files / ZIP / CBZ',
-  '选择追加图片': 'Choose images to append',
-  '选择整个文件夹': 'Choose a whole folder',
-  '继续导入任务': 'Resume import tasks',
-  '没有待处理任务。': 'No pending tasks.',
-  '{value} 项内容 · {value2} 项异常':
-      '{value} {value:item|items} · {value2} {value2:issue|issues}',
   '无法读取 {name}，请重新选择。': 'Can\'t read {name}. Choose it again.',
-  '文件流每批最多 32 MiB，请分批选择。':
-      'Each batch of streamed files can be up to 32 MiB. Choose in smaller batches.',
-  '已保存 {value} 项内容；外部原件保留。':
-      'Saved {value} {value:item|items}; the external originals are kept.',
   '导入预览': 'Import preview',
   '追加 / 插入图片': 'Append / insert images',
   '保存到项目': 'Save to project',
@@ -599,7 +587,6 @@ const Map<String, String> enStrings = {
   '缩略图、选择与页序': 'Thumbnails, selection and order',
   '发现 {count} 项异常': '{count} {count:issue|issues} found',
   '明确跳过以上异常，其余内容继续导入': 'Skip the items above and import the rest',
-  '保留任务，稍后继续': 'Keep the task for later',
   '确认导入副本': 'Import copies',
   '应用': 'Apply',
   '选择导入页与顺序': 'Choose pages and order',
@@ -673,6 +660,18 @@ const Map<String, String> enStrings = {
   '插件包读取失败：{error}': 'Couldn\'t read the plugin package: {error}',
   '当前运行入口未配置插件包目录': 'The plugin package folder isn\'t set up in this build',
   '已导入，原文件保留': 'Imported; the original files are kept',
+  '无法识别文件类型': 'Unrecognized file type',
+  '暂不支持 .{extension} 文件': '.{extension} files aren\'t supported',
+  '文件超过 512 MiB': 'The file is larger than 512 MiB',
+  '无法读取文件': 'Couldn\'t read the file',
+  '无法完成复制': 'Couldn\'t finish copying',
+  '文件夹超过 512 MiB': 'The folder is larger than 512 MiB',
+  '文件夹超过 10000 项': 'The folder has more than 10,000 items',
+  '文件夹超过 32 层': 'The folder is nested more than 32 levels deep',
+  '文件夹里有重名或无法保存的名称：{name}':
+      'The folder has a duplicate name or a name that can\'t be saved: {name}',
+  '资料库在预览后有变化，已按最新状态重新读取，请确认后再导入。':
+      'The library changed after this preview, so it was read again. Confirm to import.',
   '项目名称': 'Project name',
   '创建': 'Create',
   '山间笔记.txt': 'Mountain notes.txt',
@@ -819,7 +818,7 @@ const Map<String, String> enStrings = {
   '占用空间': 'Space used',
   '已导入原件副本': 'Imported copies',
   '资料库与阅读记录': 'Library and reading history',
-  '待处理导入与残留': 'Pending imports and leftovers',
+  '未完成导入与残留': 'Unfinished imports and leftovers',
   '手动清理、任务与备份恢复': 'Manual cleanup, tasks, backup and restore',
   '还没有操作记录': 'No activity yet',
   '最近 {count} 项': 'Last {count} {count:item|items}',
@@ -906,14 +905,9 @@ const Map<String, String> enStrings = {
   '无法取得备份路径，请先保存到设备文件后重选。':
       'Can\'t get the backup path. Save it to a file on the device first, then choose it again.',
   '使用已恢复的资料库？': 'Use the restored library?',
-  '已校验 {value} 项内容、{value2} 条笔记。恢复到独立副本，原资料库和当前设置快照保留，可从这里回退。\n\n{value3} 个任务来源需要重新选择。阅读设置与插件数据将恢复；插件需要重新授权启用。':
-      'Verified {value} {value:item|items} and {value2} {value2:note|notes}. The backup is restored to a separate copy; the original library and current settings snapshot are kept, and you can switch back here.\n\n{value3} task {value3:source needs|sources need} to be chosen again. Reading settings and plugin data will be restored; plugins need to be allowed again before enabling.',
   '切换到恢复副本': 'Switch to restored copy',
   '继续{value}任务？': 'Resume {value} task?',
   '继续任务': 'Resume task',
-  '放弃此导入任务？': 'Discard this import task?',
-  '之后可重新选择原文件导入。': 'You can import the original files again later.',
-  '放弃恢复': 'Stop resuming',
   '放弃{label}任务？': 'Discard {label} task?',
   '放弃后不能继续，需要时请重新创建任务。':
       'A discarded task can\'t be resumed; create a new one if needed.',
@@ -1164,8 +1158,6 @@ const Map<String, String> enStrings = {
   '输入不是 UTF-8': 'The input isn\'t UTF-8',
   '缺少确认范围': 'Confirmed scope missing',
   '缺少设备设置快照': 'Device settings snapshot missing',
-  '用户明确放弃恢复；原计划和暂存保留':
-      'You chose to stop resuming; the plan and staged data are kept',
   '每次请选择 1–512 个文件': 'Choose 1–512 files at a time',
   '所选文件包含大小写冲突的路径': 'The selected files have paths that differ only by case',
   '单次导入内容超过 32 MiB，请分批选择':
@@ -1295,9 +1287,6 @@ const Map<String, String> enStrings = {
   '备份文件列表或大小与清单不一致':
       'The backup\'s file list or sizes don\'t match its manifest',
   '备份缺少文件': 'The backup is missing files',
-  '恢复计划来源越出暂存目录': 'The restore plan\'s source is outside the staging folder',
-  '外部来源未包含在备份中；需要重新选择后才能继续':
-      'The external source isn\'t in the backup; choose it again to continue',
   '受管资源不是常规文件': 'A managed resource isn\'t a regular file',
   '源文件已失效': 'The source file is no longer valid',
   '同身份资源的校验值不同': 'Resources with the same identity have different checksums',
@@ -1338,4 +1327,18 @@ const Map<String, String> enStrings = {
   '无法保存语言设置，当前选择未改变':
       'Couldn\'t save the language. The current choice is unchanged',
   '语言保存失败：{e}': 'Couldn\'t save the language: {e}',
+  '无法导入外部文件：{error}。原文件未改动。':
+      'Couldn\'t import the file from another app: {error}. The original is unchanged.',
+  '只接受经系统授权的文件，请从文件管理器重新导入':
+      'Only files shared with system permission can be imported. Import it again from a file manager',
+  '已校验 {value} 项内容、{value2} 条笔记。恢复到独立副本，原资料库和当前设置快照保留，可从这里回退。\n\n阅读设置与插件数据将恢复；插件需要重新授权启用。':
+      'Verified {value} {value:item|items} and {value2} {value2:note|notes}. The backup is restored to a separate copy; the original library and current settings snapshot are kept, and you can switch back here.\n\nReading settings and plugin data will be restored; plugins need to be allowed again before enabling.',
+  '原文件未改动。': 'The original is unchanged.',
+  '导入存在异常：{detail}': 'The import has problems: {detail}',
+  '导入预览已结束，请重新选择文件': 'This import preview has ended. Choose the file again',
+  '请选择要导入的文件': 'Choose a file to import',
+  '一次只导入一个文件或文件夹；多选只用于图片':
+      'Import one file or folder at a time; choosing several is only for images',
+  '一次最多选择 10000 张图片': 'Choose at most 10,000 images at a time',
+  '所选文件不存在或不是普通文件': 'The chosen file doesn\'t exist or isn\'t a regular file',
 };

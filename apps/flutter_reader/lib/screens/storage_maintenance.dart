@@ -8,19 +8,13 @@ import '../data/models.dart';
 import '../data/picked_paths.dart';
 import '../data/document_io.dart';
 import '../data/reader_api.dart';
-import 'import_preview.dart';
 import 'storage_cleanup.dart';
 import '../design/widgets.dart';
 import '../l10n/l10n.dart';
 import '../data/core_messages.dart';
 
 String taskKindLabel(dynamic kind) =>
-    {
-      'import': tr('导入'),
-      'cleanup': tr('手动清理'),
-      'backup': tr('备份'),
-      'restore': tr('恢复'),
-    }[kind] ??
+    {'cleanup': tr('手动清理'), 'backup': tr('备份'), 'restore': tr('恢复')}[kind] ??
     tr('存储任务');
 String taskPhaseLabel(dynamic phase) =>
     {
@@ -261,12 +255,8 @@ class _StorageMaintenanceScreenState extends State<StorageMaintenanceScreen> {
       final accepted = await confirm(
         tr('使用已恢复的资料库？'),
         tr(
-          '已校验 {value} 项内容、{value2} 条笔记。恢复到独立副本，原资料库和当前设置快照保留，可从这里回退。\n\n{value3} 个任务来源需要重新选择。阅读设置与插件数据将恢复；插件需要重新授权启用。',
-          {
-            'value': result['books'],
-            'value2': result['notes'],
-            'value3': result['missing_external_sources'],
-          },
+          '已校验 {value} 项内容、{value2} 条笔记。恢复到独立副本，原资料库和当前设置快照保留，可从这里回退。\n\n阅读设置与插件数据将恢复；插件需要重新授权启用。',
+          {'value': result['books'], 'value2': result['notes']},
         ),
         tr('切换到恢复副本'),
       );
@@ -316,21 +306,6 @@ class _StorageMaintenanceScreenState extends State<StorageMaintenanceScreen> {
         await restore(task: task['task']);
       case 'cleanup':
         await cleanup(task: task['task']);
-      case 'import':
-        await run(() async {
-          final plan = Map<String, dynamic>.from(
-            await widget.api.call('import_plan', {'task': task['task']}),
-          );
-          if (mounted) {
-            await Navigator.push<void>(
-              context,
-              MaterialPageRoute(
-                builder: (_) =>
-                    ImportPreviewScreen(api: widget.api, plan: plan),
-              ),
-            );
-          }
-        });
     }
   }
 
@@ -340,15 +315,6 @@ class _StorageMaintenanceScreenState extends State<StorageMaintenanceScreen> {
   Future<void> discard(Map<String, dynamic> task) async {
     final kind = task["kind"];
     final label = taskKindLabel(kind);
-    if (kind == "import") {
-      if (!await confirm(tr('放弃此导入任务？'), tr('之后可重新选择原文件导入。'), tr('放弃恢复'))) {
-        return;
-      }
-      await run(() async {
-        await widget.api.call("discard_import_task", {"task": task["task"]});
-      });
-      return;
-    }
     if (!await confirm(
       tr('放弃{label}任务？', {'label': label}),
       tr('放弃后不能继续，需要时请重新创建任务。'),

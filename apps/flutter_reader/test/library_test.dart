@@ -404,6 +404,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
     expect(find.text('导入文件'), findsOneWidget);
+    expect(find.text('导入文件夹'), findsOneWidget);
     expect(find.text('新建项目'), findsOneWidget);
     await tester.tapAt(const Offset(4, 4));
     await tester.pumpAndSettle();

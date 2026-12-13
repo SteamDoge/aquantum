@@ -25,7 +25,7 @@ class LibraryContent extends StatefulWidget {
   final LibrarySnapshot library;
   final String projectId, query, sort;
   final bool wide, busy, grid;
-  final VoidCallback onImport, onCreateProject, onSample;
+  final VoidCallback onImport, onImportFolder, onCreateProject, onSample;
   final ValueChanged<String> onProject, onSearch;
   final ValueChanged<Book> onBook, onBookMenu;
   final ValueChanged<Project> onProjectMenu;
@@ -41,6 +41,7 @@ class LibraryContent extends StatefulWidget {
     required this.wide,
     required this.busy,
     required this.onImport,
+    required this.onImportFolder,
     required this.onCreateProject,
     required this.onSample,
     required this.onProject,
@@ -69,6 +70,11 @@ class _LibraryContentState extends State<LibraryContent> {
         [
           AqMenuAction('import', tr('导入文件'), Icons.file_upload_outlined),
           AqMenuAction(
+            'folder',
+            tr('导入文件夹'),
+            Icons.drive_folder_upload_outlined,
+          ),
+          AqMenuAction(
             'project',
             widget.projectId == widget.library.inbox ? tr('新建项目') : tr('新建文件夹'),
             Icons.create_new_folder_outlined,
@@ -79,6 +85,7 @@ class _LibraryContentState extends State<LibraryContent> {
     if (!mounted) return;
     if (action == 'project') widget.onCreateProject();
     if (action == 'import') widget.onImport();
+    if (action == 'folder') widget.onImportFolder();
   }
 
   bool selecting = false;

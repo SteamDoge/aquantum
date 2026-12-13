@@ -56,7 +56,10 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
   int fontSize = 20;
   String? providerId;
   String? error;
-  bool exiting = false, turning = false;
+
+  /// [exiting] starts with Back and stops every later resume and write;
+  /// [saved] lets the route pop once the exit save has finished.
+  bool exiting = false, saved = false, turning = false;
   int overlays = 0;
   Timer? heartbeat, debounce;
 
@@ -124,7 +127,10 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (foreground && overlays == 0 && !exiting && adapter?.ready == true) {
+    // The exit path does the last save; writing again after it would land
+    // behind whatever the library shows next (such as an import preview).
+    if (exiting) return;
+    if (foreground && overlays == 0 && adapter?.ready == true) {
       tracker.resume();
     } else {
       unawaited(tracker.pause());
@@ -312,7 +318,13 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
   }
 
   /// Saves the reading place while reading, after every pause and on exit.
-  Future<void> _savePlace() async {
+  Future<void> _saving = Future.value();
+
+  /// Saves run one after another, so the exit save also waits for one that
+  /// a lifecycle change or the heartbeat already started.
+  Future<void> _savePlace() => _saving = _saving.then((_) => _writePlace());
+
+  Future<void> _writePlace() async {
     final adapter = this.adapter;
     if (adapter == null || !adapter.ready) return;
     try {
@@ -478,7 +490,7 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
       // without waiting for the whole heartbeat.
       debounce?.cancel();
       debounce = Timer(const Duration(milliseconds: 900), () {
-        if (foreground) unawaited(_savePlace());
+        if (foreground && !exiting) unawaited(_savePlace());
       });
     }
   }
@@ -530,12 +542,19 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
       },
     );
     return PopScope(
-      canPop: exiting,
+      canPop: saved,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop || exiting) return;
-        await save();
+        // Saving the place settles the engine, which reports the position
+        // again; without [exiting] that would resume the clock and the
+        // dispose flush would write after the pop.
+        exiting = true;
+        heartbeat?.cancel();
+        debounce?.cancel();
+        await tracker.close();
+        await _savePlace();
         if (!mounted) return;
-        setState(() => exiting = true);
+        setState(() => saved = true);
         Navigator.pop(this.context);
       },
       child: Scaffold(

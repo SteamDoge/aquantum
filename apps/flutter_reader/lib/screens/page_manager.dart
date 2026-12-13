@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import '../data/models.dart';
 import '../data/reader_api.dart';
 import '../data/document_io.dart';
-import 'import_dialog.dart';
+import 'import_screen.dart';
 import 'book_history.dart';
 import '../design/widgets.dart';
 import '../l10n/l10n.dart';
@@ -200,17 +200,17 @@ class _PageManagerScreenState extends State<PageManagerScreen> {
   }
 
   Future<void> append({required bool atStart}) => run(() async {
-    await pickAndImport(
+    final imported = await pickAndImport(
       context,
       widget.api,
       book.project,
-      book.title,
       append: {
         'book': book.id,
         'revision': book.revision,
         'before': atStart ? book.pages.first['id'] : null,
       },
     );
+    if (imported != null) message = tr('已导入，原文件保留');
   });
   @override
   Widget build(BuildContext context) => Scaffold(

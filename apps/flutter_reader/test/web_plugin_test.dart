@@ -247,27 +247,8 @@ class ImportApi implements ReaderApi {
         },
       };
     }
-    if (method == 'preview_import') {
+    if (method == 'import_files') {
       files = (args['files'] as List).cast<Map<String, dynamic>>();
-      return {
-        'task': 'task-1',
-        'base_revision': 0,
-        'target': 'inbox',
-        'issues': [],
-        'projects': [],
-        'books': [
-          {
-            'id': 'book-1',
-            'title': 'sample',
-            'project': 'inbox',
-            'resources': [
-              {'id': 'resource-1'},
-            ],
-          },
-        ],
-      };
-    }
-    if (method == 'commit_import') {
       return {
         'books': ['book-1'],
       };

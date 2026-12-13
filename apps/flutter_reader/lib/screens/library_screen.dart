@@ -15,6 +15,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../data/document_io.dart';
 import '../data/models.dart';
 import '../data/reader_api.dart';
 import '../design/motion.dart';
@@ -34,7 +35,7 @@ import 'plugin_screen.dart';
 import 'plugin_import.dart';
 import 'profile_details.dart';
 import 'library_content.dart';
-import 'import_dialog.dart';
+import 'import_screen.dart';
 import 'reader_screen.dart';
 import 'profile_screen.dart';
 import 'storage_maintenance.dart';
@@ -447,11 +448,14 @@ class _LibraryScreenState extends State<LibraryScreen>
           ),
       dashboards: dashboardRegistry,
     );
-    unawaited(loadPlugins().then((_) => navigation.load()));
+    navigationLoaded = loadPlugins().then((_) => navigation.load());
+    unawaited(navigationLoaded);
+    listenIncomingImports(importIncoming);
     unawaited(
       recoverReadingCheckpoints(widget.api).then((errors) async {
         await refresh();
         if (mounted && errors.isNotEmpty) notify(errors.join('\n'));
+        await importIncoming();
       }),
     );
   }
@@ -473,6 +477,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   @override
   void dispose() {
     calendarRefresh?.cancel();
+    cancelIncomingImports(importIncoming);
     WidgetsBinding.instance.removeObserver(this);
     searchController.dispose();
     navigation.dispose();
@@ -605,15 +610,82 @@ class _LibraryScreenState extends State<LibraryScreen>
     }
   }
 
-  Future<void> import() => act(() async {
-    final changed = await pickAndImport(
+  /// One file, or with [folder] one folder that becomes a project.
+  Future<void> import({bool folder = false}) => act(() async {
+    final imported = await pickAndImport(
       context,
       widget.api,
       projectId!,
-      library!.project(projectId!).name,
+      folder: folder,
     );
-    if (changed) notify(tr('已导入，原文件保留'));
+    if (imported != null) notify(tr('已导入，原文件保留'));
   });
+
+  bool receivingIncoming = false;
+  late final Future<void> navigationLoaded;
+
+  /// Leaves every page above the library through its own exit, so readers
+  /// save their place and session first. Otherwise they keep writing behind
+  /// the import preview and its base revision goes stale. A page that does
+  /// not close in time is left open; the preview then goes on top.
+  Future<void> closeToLibrary() async {
+    final navigator = Navigator.of(context);
+    while (mounted && navigator.canPop()) {
+      Route<dynamic>? top;
+      navigator.popUntil((route) {
+        top = route; // Inspects the top route without popping it.
+        return true;
+      });
+      if (!await navigator.maybePop()) return;
+      try {
+        await top!.popped.timeout(const Duration(seconds: 10));
+      } on TimeoutException {
+        return;
+      }
+    }
+  }
+
+  /// Files other apps send with "Import to AQ". Each one opens the same
+  /// import screen over the library as an import started there, with the
+  /// file already chosen; several are shown one after another. Copies wait
+  /// natively until the library and navigation are loaded.
+  Future<void> importIncoming() async {
+    if (receivingIncoming || library == null) return;
+    receivingIncoming = true;
+    try {
+      var incoming = await takeIncomingImports();
+      while (incoming.isNotEmpty) {
+        for (final item in incoming) {
+          if (!mounted) return;
+          final path = item['path'];
+          if (path == null) {
+            notify(tr('无法导入外部文件：{error}。原文件未改动。', {'error': item['error']}));
+            continue;
+          }
+          try {
+            await closeToLibrary();
+            await navigationLoaded;
+            if (!mounted) return;
+            await openFeature(FeatureRegistry.projects);
+            if (!mounted) return;
+            final imported = await showImport(context, widget.api, projectId!, [
+              path,
+            ]);
+            await refresh();
+            if (imported != null) notify(tr('已导入，原文件保留'));
+          } catch (e) {
+            notify(e.toString());
+          }
+        }
+        incoming = await takeIncomingImports();
+      }
+    } catch (e) {
+      notify(e.toString());
+    } finally {
+      receivingIncoming = false;
+    }
+  }
+
   Future<void> createProject() async {
     var candidate = '';
     final name = await showDialog<String>(
@@ -858,6 +930,7 @@ class _LibraryScreenState extends State<LibraryScreen>
     wide: wide,
     busy: busy,
     onImport: import,
+    onImportFolder: () => import(folder: true),
     onCreateProject: createProject,
     onSample: loadSample,
     onBook: open,

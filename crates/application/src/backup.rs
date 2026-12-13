@@ -41,6 +41,8 @@ pub fn valid_backup_name(name: &str) -> bool {
             "app/library/retired-resource-pins/",
             "app/library/maintenance-tasks/",
             "app/library/discarded-task-receipts/",
+            // New backups leave import staging out; older ones still restore,
+            // and their staging comes back as counted residue.
             "app/import-staging/",
             "app/modules/",
             "app/restoration-origins/",

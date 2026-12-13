@@ -57,7 +57,7 @@ Current version: [**RC019 · rc.0.0.19**](https://github.com/SteamDoge/aquantum/
 
 **1 · Install.** On Android, install the APK for your device. On Windows, extract the portable ZIP and keep the DLLs, `data` and plugin resources next to the EXE; copying only the EXE won't work.
 
-**2 · Import.** Choose files, a folder or an archive, preview them, then import them into the library.
+**2 · Import.** Choose one file, folder or archive (or several images for one comic), check the preview, then import it into the library. On Android you can also pick **Import to AQ** when another app offers to open a file.
 
 **3 · Read.** Open a book, then adjust the color scheme, language and reading preferences in settings.
 

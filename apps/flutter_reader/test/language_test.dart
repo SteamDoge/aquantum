@@ -106,7 +106,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('nav-core.projects')));
     await tester.pumpAndSettle();
     expect(find.text('Library'), findsWidgets);
-    expect(find.text('Import files'), findsWidgets);
+    expect(find.text('Import a file'), findsWidgets);
 
     await openMe(tester);
     await chooseLanguage(tester, 'Language', AppLanguage.zhHant);

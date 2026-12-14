@@ -6,6 +6,7 @@ import 'package:aquantum_reader/l10n/l10n.dart';
 import 'package:aquantum_reader/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' as material_ui;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _EmptyLibrary implements ReaderApi {
@@ -166,6 +167,58 @@ void main() {
     expect(find.text('跟隨系統'), findsOneWidget);
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getString(languagePreferenceKey), 'system');
+  });
+
+  // pdfrx builds its PDF text selection menu from material_ui, whose
+  // MaterialLocalizations is not the type flutter_localizations registers.
+  // Before the app registered material_ui's delegates, a long press on PDF
+  // text in Chinese left a grey error box over the page instead of the menu.
+  testWidgets('the PDF text selection menu builds in every language', (
+    tester,
+  ) async {
+    const labels = {
+      UiLanguage.zhHans: ('复制', '全选'),
+      UiLanguage.en: ('Copy', 'Select all'),
+      UiLanguage.zhHant: ('複製', '全選'),
+    };
+    for (final language in UiLanguage.values) {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: language.locale,
+          supportedLocales: supportedUiLocales,
+          localizationsDelegates: appLocalizationsDelegates,
+          home: Builder(
+            builder: (context) {
+              // The same lookup and toolbar pdfrx uses for its menu.
+              final strings = material_ui.MaterialLocalizations.of(context);
+              return Stack(
+                children: [
+                  material_ui.AdaptiveTextSelectionToolbar.buttonItems(
+                    anchors: const TextSelectionToolbarAnchors(
+                      primaryAnchor: Offset(200, 300),
+                    ),
+                    buttonItems: [
+                      ContextMenuButtonItem(
+                        label: strings.copyButtonLabel,
+                        onPressed: () {},
+                      ),
+                      ContextMenuButtonItem(
+                        label: strings.selectAllButtonLabel,
+                        onPressed: () {},
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$language');
+      expect(find.text(labels[language]!.$1), findsOneWidget);
+      expect(find.text(labels[language]!.$2), findsOneWidget);
+    }
   });
 
   test('core messages translate their wrapper and static detail', () {

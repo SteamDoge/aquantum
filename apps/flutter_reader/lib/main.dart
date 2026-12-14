@@ -4,6 +4,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart'
+    as material_ui
+    show GlobalMaterialLocalizations;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -19,6 +22,16 @@ import 'l10n/l10n.dart';
 
 /// Device preference holding [AppLanguage.code]; absent means follow system.
 const languagePreferenceKey = 'appearance.language.v1';
+
+/// Material strings for every interface language. pdfrx builds its text
+/// selection menu from the published material_ui package, whose
+/// MaterialLocalizations is a different type from Flutter's built-in one.
+/// Without its delegates that menu finds only an English fallback and fails
+/// to build in Chinese, leaving a grey box over the page.
+const List<LocalizationsDelegate<dynamic>> appLocalizationsDelegates = [
+  ...GlobalMaterialLocalizations.delegates,
+  ...material_ui.GlobalMaterialLocalizations.delegates,
+];
 
 AppLanguage _savedLanguage(SharedPreferences preferences) {
   final saved = preferences.get(languagePreferenceKey);
@@ -48,7 +61,7 @@ Future<void> main() async {
       MaterialApp(
         locale: materialLocale,
         supportedLocales: supportedUiLocales,
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        localizationsDelegates: appLocalizationsDelegates,
         home: Scaffold(
           body: Center(
             child: Padding(
@@ -252,7 +265,7 @@ class _ReaderAppState extends State<ReaderApp> with WidgetsBindingObserver {
       title: 'AQuantum Reader',
       locale: materialLocale,
       supportedLocales: supportedUiLocales,
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      localizationsDelegates: appLocalizationsDelegates,
       theme: readerTheme(Brightness.light, palette: palette),
       darkTheme: readerTheme(Brightness.dark, palette: palette),
       themeMode: mode,

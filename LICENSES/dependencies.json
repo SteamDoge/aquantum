@@ -1,7 +1,7 @@
 {
   "lockfiles": {
-    "Cargo.lock": "5cb0f93908a7e1fdd6e751ebcc25223da378f5ebc50537510fc745260867cc8e",
-    "apps/flutter_reader/pubspec.lock": "9e9b8319cbb65350136a6c24828cefebc00d99214b0bb69a573c68f92e12a09f"
+    "Cargo.lock": "cf25f7eddd3f3e1b9f56d643314fafc1f8ec38ce60810c426fdd7bf5d86e664a",
+    "apps/flutter_reader/pubspec.lock": "2a77953193223b5cd83ac3c08a61372965fdb1192487a92d4bd5702f6a9ff86f"
   },
   "scope": "All resolved Cargo and Dart packages, including build/dev and unsupported-target dependencies; registry source is fetched, not vendored.",
   "cargo_review": "Reviewed permissive OR branches (MIT/Apache where applicable); AND BSD/Unicode obligations remain. Metadata review is not a source provenance guarantee.",

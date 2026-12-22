@@ -1,6 +1,6 @@
 {
   "lockfiles": {
-    "Cargo.lock": "cf25f7eddd3f3e1b9f56d643314fafc1f8ec38ce60810c426fdd7bf5d86e664a",
+    "Cargo.lock": "ee3598da5b8dad9a22893b80285054e8554a19a7183b2f1fe17d7d5a3cf94bb7",
     "apps/flutter_reader/pubspec.lock": "2a77953193223b5cd83ac3c08a61372965fdb1192487a92d4bd5702f6a9ff86f"
   },
   "scope": "All resolved Cargo and Dart packages, including build/dev and unsupported-target dependencies; registry source is fetched, not vendored.",

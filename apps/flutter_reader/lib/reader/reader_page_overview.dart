@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 AQuantum Reader contributors.
 import 'package:flutter/material.dart';
+import '../design/motion.dart';
 import 'reader_contract.dart';
 import '../design/widgets.dart';
 import '../l10n/l10n.dart';
@@ -88,7 +89,7 @@ class _ReaderPageOverviewState extends State<ReaderPageOverview> {
             );
           }
         }
-        return PageView.builder(
+        final grid = PageView.builder(
           key: const ValueKey('reader-page-overview'),
           controller: controller,
           reverse: widget.adapter.rightToLeft,
@@ -167,6 +168,18 @@ class _ReaderPageOverviewState extends State<ReaderPageOverview> {
               ),
             ),
           ),
+        );
+        // The full page the reader was looking at shrinks into its slot.
+        return TweenAnimationBuilder<double>(
+          tween: Tween(
+            begin: (widget.pageSize.width / paper).clamp(1.0, 3.0),
+            end: 1,
+          ),
+          duration: ReaderMotion.duration(context, ReaderMotion.navigation),
+          curve: ReaderMotion.curve,
+          builder: (context, scale, child) =>
+              Transform.scale(scale: scale, child: child),
+          child: grid,
         );
       },
     ),

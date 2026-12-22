@@ -896,6 +896,17 @@ class _ReaderShellState extends State<ReaderShell> {
                             child: Stack(
                               fit: StackFit.expand,
                               children: [
+                                // The canvas around scaled pages fades with them.
+                                AnimatedContainer(
+                                  duration: ReaderMotion.duration(
+                                    context,
+                                    ReaderMotion.navigation,
+                                  ),
+                                  curve: ReaderMotion.curve,
+                                  color: visible && grid
+                                      ? readerOverviewBackground(paper)
+                                      : paper,
+                                ),
                                 Padding(
                                   padding: EdgeInsets.only(
                                     // Continuous chrome overlays the unmodified
@@ -912,22 +923,26 @@ class _ReaderShellState extends State<ReaderShell> {
                                         ? 104
                                         : 0,
                                   ),
-                                  child: Offstage(
-                                    offstage: visible && grid,
-                                    child: adapter.buildContent(context),
+                                  // Offstage while small, so only leaving the
+                                  // page grid shows it: the page grows back
+                                  // out of its slot.
+                                  child: AnimatedScale(
+                                    scale: visible && grid ? .78 : 1,
+                                    duration: ReaderMotion.duration(
+                                      context,
+                                      ReaderMotion.navigation,
+                                    ),
+                                    curve: ReaderMotion.curve,
+                                    child: Offstage(
+                                      offstage: visible && grid,
+                                      child: adapter.buildContent(context),
+                                    ),
                                   ),
                                 ),
                                 // A pending grid is the page: it owns the whole
                                 // area, so no tap may reach the surface underneath.
                                 if (visible && grid)
-                                  Positioned.fill(
-                                    child: AbsorbPointer(
-                                      child: ColoredBox(
-                                        color: readerOverviewBackground(paper),
-                                        child: const SizedBox.expand(),
-                                      ),
-                                    ),
-                                  ),
+                                  const AbsorbPointer(child: SizedBox.expand()),
                                 if (visible && grid)
                                   Padding(
                                     padding: EdgeInsets.only(
@@ -987,7 +1002,12 @@ class _ReaderShellState extends State<ReaderShell> {
                     // Kept inside the safe area, so the thumb never runs under the
                     // status bar, a notch or the gesture bar.
                     if (!showProgress && adapter.count > 0)
-                      Positioned(
+                      AnimatedPositioned(
+                        duration: ReaderMotion.duration(
+                          context,
+                          ReaderMotion.navigation,
+                        ),
+                        curve: ReaderMotion.curve,
                         top:
                             MediaQuery.paddingOf(context).top +
                             (visible && !side ? 64 : 8),

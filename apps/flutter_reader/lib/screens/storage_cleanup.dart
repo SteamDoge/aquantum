@@ -58,7 +58,7 @@ class _StorageCleanupScreenState extends State<StorageCleanupScreen> {
       final bytes = items
           .where((i) => selected.contains(i['key']))
           .fold<int>(0, (n, i) => n + (i['bytes'] as int));
-      final accepted = await showDialog<bool>(
+      final accepted = await showAqDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
           title: Text(tr('确认手动清理？')),

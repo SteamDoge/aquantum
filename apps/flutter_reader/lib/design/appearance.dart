@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 AQuantum Reader contributors.
 import 'package:flutter/material.dart';
+import 'motion.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import '../l10n/l10n.dart';
@@ -115,7 +116,10 @@ class _LanguageSettingsState extends State<LanguageSettings> {
                           ),
                           AnimatedOpacity(
                             opacity: selected ? 1 : 0,
-                            duration: const Duration(milliseconds: 140),
+                            duration: ReaderMotion.duration(
+                              context,
+                              ReaderMotion.feedback,
+                            ),
                             child: Icon(
                               Icons.check,
                               size: 22,
@@ -200,7 +204,10 @@ class _PaletteSettingsState extends State<PaletteSettings> {
                           ),
                           AnimatedOpacity(
                             opacity: selected ? 1 : 0,
-                            duration: const Duration(milliseconds: 140),
+                            duration: ReaderMotion.duration(
+                              context,
+                              ReaderMotion.feedback,
+                            ),
                             child: Icon(
                               Icons.check,
                               size: 22,

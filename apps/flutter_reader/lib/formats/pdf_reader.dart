@@ -267,7 +267,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen>
   Future<String?> password() async {
     if (!mounted) return null;
     final text = TextEditingController();
-    final result = await showDialog<String>(
+    final result = await showAqDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(tr('PDF 密码')),
@@ -422,7 +422,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen>
   Future<void> addNote() async {
     String? text;
     await overlay(() async {
-      text = await showDialog<String>(
+      text = await showAqDialog<String>(
         context: context,
         builder: (_) => const NoteDialog(),
       );
@@ -460,7 +460,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen>
       }
       Map<String, dynamic>? target;
       await overlay(() async {
-        target = await showDialog<Map<String, dynamic>>(
+        target = await showAqDialog<Map<String, dynamic>>(
           context: context,
           builder: (c) => AlertDialog(
             title: Text(tr('关联笔记')),
@@ -533,7 +533,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen>
     final uri = link.url;
     if (uri == null || !mounted) return;
     await overlay(() async {
-      await showDialog<void>(
+      await showAqDialog<void>(
         context: context,
         builder: (c) => AlertDialog(
           title: Text(tr('文档外部链接')),

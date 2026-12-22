@@ -27,12 +27,12 @@ class LibraryActions {
     this.perform, {
     this.onRead,
   });
-  Future<String?> name(String title, String initial) => showDialog<String>(
+  Future<String?> name(String title, String initial) => showAqDialog<String>(
     context: context,
     builder: (_) => NameDialog(title: title, initial: initial),
   );
   Future<bool> confirm(String title, [String? message]) async =>
-      await showDialog<bool>(
+      await showAqDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
           title: Text(title),
@@ -50,7 +50,7 @@ class LibraryActions {
         ),
       ) ==
       true;
-  Future<String?> target({String? movingProject}) => showDialog<String>(
+  Future<String?> target({String? movingProject}) => showAqDialog<String>(
     context: context,
     builder: (c) => AlertDialog(
       title: Text(tr('选择目标项目')),
@@ -109,7 +109,7 @@ class LibraryActions {
     );
   }
 
-  Future<void> details(String title, String body) => showDialog<void>(
+  Future<void> details(String title, String body) => showAqDialog<void>(
     context: context,
     builder: (c) => AlertDialog(
       title: Text(title),

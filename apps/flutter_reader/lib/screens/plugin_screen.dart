@@ -38,7 +38,7 @@ class PluginScreen extends StatelessWidget {
   Future<void> enable(BuildContext context, PluginRecord record) async {
     final permissions = record.manifest.permissions;
     if (permissions.isNotEmpty) {
-      final approved = await showDialog<bool>(
+      final approved = await showAqDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(tr('启用{name}', {'name': record.manifest.name})),
@@ -267,35 +267,39 @@ class PluginScreen extends StatelessWidget {
                                 onPressed: manager.busy
                                     ? null
                                     : () async {
-                                        final approved = await showDialog<bool>(
-                                          context: context,
-                                          builder: (context) => AlertDialog(
-                                            title: Text(
-                                              tr('卸载{name}？', {
-                                                'name': record.manifest.name,
-                                              }),
-                                            ),
-                                            content: Text(
-                                              tr('卸载后保留插件数据，可重新安装恢复。'),
-                                            ),
-                                            actions: [
-                                              TextButton(
-                                                onPressed: () => Navigator.pop(
-                                                  context,
-                                                  false,
+                                        final approved =
+                                            await showAqDialog<bool>(
+                                              context: context,
+                                              builder: (context) => AlertDialog(
+                                                title: Text(
+                                                  tr('卸载{name}？', {
+                                                    'name':
+                                                        record.manifest.name,
+                                                  }),
                                                 ),
-                                                child: Text(tr('取消')),
-                                              ),
-                                              FilledButton(
-                                                onPressed: () => Navigator.pop(
-                                                  context,
-                                                  true,
+                                                content: Text(
+                                                  tr('卸载后保留插件数据，可重新安装恢复。'),
                                                 ),
-                                                child: Text(tr('卸载')),
+                                                actions: [
+                                                  TextButton(
+                                                    onPressed: () =>
+                                                        Navigator.pop(
+                                                          context,
+                                                          false,
+                                                        ),
+                                                    child: Text(tr('取消')),
+                                                  ),
+                                                  FilledButton(
+                                                    onPressed: () =>
+                                                        Navigator.pop(
+                                                          context,
+                                                          true,
+                                                        ),
+                                                    child: Text(tr('卸载')),
+                                                  ),
+                                                ],
                                               ),
-                                            ],
-                                          ),
-                                        );
+                                            );
                                         if (approved == true &&
                                             context.mounted) {
                                           await perform(

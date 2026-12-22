@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../design/widgets.dart';
 import '../data/models.dart';
 import '../widgets/book_cover.dart';
 import '../data/reader_api.dart';
@@ -314,7 +315,7 @@ List<DashboardDefinition> coreDashboardWidgets({
               ],
               TextButton(
                 onPressed: () async {
-                  final resultText = await showDialog<String>(
+                  final resultText = await showAqDialog<String>(
                     context: context,
                     builder: (_) => NameDialog(
                       title: tr('每日阅读目标（分钟，1–1440）'),

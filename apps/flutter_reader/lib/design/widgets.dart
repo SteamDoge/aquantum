@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'motion.dart';
 import 'theme.dart';
 import '../l10n/l10n.dart';
 
@@ -50,7 +51,7 @@ class AqPageHeading extends StatelessWidget {
                   minimumSize: const Size.square(40),
                   tapTargetSize: MaterialTapTargetSize.padded,
                   iconSize: 22,
-                ),
+                ).copyWith(foregroundBuilder: ReaderMotion.press),
               ),
               child: IconTheme.merge(
                 data: IconThemeData(color: theme.colorScheme.primary),
@@ -113,14 +114,9 @@ class AqSection extends StatelessWidget {
                     ? BorderSide(color: Theme.of(context).colorScheme.outline)
                     : BorderSide.none,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (i, child) in children.indexed) ...[
-                    if (i > 0) Divider(indent: dividerIndent, height: .5),
-                    child,
-                  ],
-                ],
+              child: AqReflowColumn(
+                divider: Divider(indent: dividerIndent, height: .5),
+                children: children,
               ),
             ),
           if (footer != null)
@@ -132,6 +128,217 @@ class AqSection extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Slides a keyed row or tile from its previous slot to [slot]. Slots count
+/// whole items (columns, rows), so nothing has to be measured; among items of
+/// unequal size a slide starts slightly off. An [added] one fades in while the
+/// others make room.
+class AqReflow extends StatelessWidget {
+  final Offset slot;
+  final bool added;
+  final Widget child;
+  const AqReflow({
+    super.key,
+    required this.slot,
+    this.added = false,
+    required this.child,
+  });
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<Offset>(
+    tween: Tween(end: slot),
+    duration: ReaderMotion.duration(context, ReaderMotion.navigation),
+    curve: ReaderMotion.curve,
+    builder: (_, at, child) =>
+        FractionalTranslation(translation: at - slot, child: child),
+    child: TweenAnimationBuilder<double>(
+      tween: Tween(begin: added ? 0 : 1, end: 1),
+      duration: ReaderMotion.duration(context, ReaderMotion.navigation),
+      curve: ReaderMotion.arrive,
+      builder: (_, opacity, child) => Opacity(opacity: opacity, child: child),
+      child: child,
+    ),
+  );
+}
+
+/// A column of similar rows that eases into changes: its height animates, and
+/// rows with keys slide to their new places.
+class AqReflowColumn extends StatefulWidget {
+  final List<Widget> children;
+  final Widget? divider;
+  const AqReflowColumn({super.key, required this.children, this.divider});
+  @override
+  State<AqReflowColumn> createState() => _AqReflowColumnState();
+}
+
+class _AqReflowColumnState extends State<AqReflowColumn> {
+  bool shown = false;
+  @override
+  void didUpdateWidget(AqReflowColumn old) {
+    super.didUpdateWidget(old);
+    shown = true;
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedSize(
+    duration: ReaderMotion.navigation,
+    curve: ReaderMotion.curve,
+    alignment: Alignment.topCenter,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, child) in widget.children.indexed) ...[
+          if (i > 0) ?widget.divider,
+          AqReflow(
+            key: child.key == null ? null : ValueKey(child.key),
+            slot: Offset(0, i.toDouble()),
+            added: shown,
+            child: child,
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// The selection behind [count] equal slots; it slides to slot [index].
+class AqSlidingHighlight extends StatelessWidget {
+  final int index, count;
+  final Axis axis;
+  final Widget child;
+  const AqSlidingHighlight({
+    super.key,
+    required this.index,
+    required this.count,
+    this.axis = Axis.horizontal,
+    required this.child,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final at = count < 2 ? 0.0 : index / (count - 1) * 2 - 1;
+    final horizontal = axis == Axis.horizontal;
+    return AnimatedAlign(
+      alignment: horizontal ? AlignmentDirectional(at, 0) : Alignment(0, at),
+      duration: ReaderMotion.duration(context, ReaderMotion.navigation),
+      curve: ReaderMotion.curve,
+      child: FractionallySizedBox(
+        widthFactor: horizontal ? 1 / count : 1,
+        heightFactor: horizontal ? 1 : 1 / count,
+        child: child,
+      ),
+    );
+  }
+}
+
+/// One full-width row of equal options; the selection slides between them.
+class AqSegments<T> extends StatelessWidget {
+  final T value;
+  final List<(T, String)> options;
+  final ValueChanged<T> onChanged;
+  const AqSegments({
+    super.key,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = AqColors.of(context);
+    // The button keeps this much touch area above and below its track.
+    final touch = theme.materialTapTargetSize == MaterialTapTargetSize.padded
+        ? 4.0
+        : 0.0;
+    Widget fill(Color color, double radius, {Widget? child}) => DecoratedBox(
+      decoration: ShapeDecoration(
+        color: color,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(radius),
+        ),
+      ),
+      child: child,
+    );
+    return Stack(
+      children: [
+        Positioned.fill(
+          top: touch,
+          bottom: touch,
+          child: fill(
+            colors.backgroundEnd,
+            10,
+            child: AqSlidingHighlight(
+              index: options.indexWhere((option) => option.$1 == value),
+              count: options.length,
+              child: Padding(
+                padding: const EdgeInsets.all(2),
+                // The selected segment is lifted above the track: white in
+                // light, a lighter grey in dark (the dark panel is darker
+                // than the track).
+                child: fill(
+                  theme.brightness == Brightness.dark
+                      ? Color.alphaBlend(
+                          theme.colorScheme.onSurface.withValues(alpha: .16),
+                          colors.backgroundEnd,
+                        )
+                      : colors.panel,
+                  8,
+                ),
+              ),
+            ),
+          ),
+        ),
+        SegmentedButton<T>(
+          expandedInsets: EdgeInsets.zero,
+          showSelectedIcon: false,
+          segments: [
+            for (final (id, label) in options)
+              ButtonSegment(value: id, label: Text(label)),
+          ],
+          selected: {value},
+          onSelectionChanged: (selection) => onChanged(selection.single),
+        ),
+      ],
+    );
+  }
+}
+
+/// An [InkWell] whose content gives a little while held.
+class AqPressable extends StatefulWidget {
+  final VoidCallback? onTap, onLongPress;
+  final double scale;
+  final Widget child;
+  const AqPressable({
+    super.key,
+    this.onTap,
+    this.onLongPress,
+    required this.scale,
+    required this.child,
+  });
+  @override
+  State<AqPressable> createState() => _AqPressableState();
+}
+
+class _AqPressableState extends State<AqPressable> {
+  final states = WidgetStatesController();
+  @override
+  void dispose() {
+    states.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    statesController: states,
+    onTap: widget.onTap,
+    onLongPress: widget.onLongPress,
+    borderRadius: BorderRadius.circular(12),
+    child: ListenableBuilder(
+      listenable: states,
+      builder: (context, child) =>
+          ReaderMotion.press(context, states.value, child, widget.scale),
+      child: widget.child,
+    ),
+  );
 }
 
 /// One row of an [AqSection]: icon, title, optional detail, value and chevron.
@@ -328,17 +535,20 @@ class AqSearchField extends StatelessWidget {
         prefixIconConstraints: const BoxConstraints(minWidth: 40),
         suffixIcon: ListenableBuilder(
           listenable: controller!,
-          builder: (context, _) => controller!.text.isEmpty
-              ? const SizedBox.shrink()
-              : IconButton(
-                  tooltip: tr('清除'),
-                  iconSize: 18,
-                  icon: Icon(Icons.cancel, color: colors.muted),
-                  onPressed: () {
-                    controller!.clear();
-                    onChanged?.call('');
-                  },
-                ),
+          builder: (context, _) => AnimatedSwitcher(
+            duration: ReaderMotion.duration(context, ReaderMotion.feedback),
+            child: controller!.text.isEmpty
+                ? const SizedBox.shrink()
+                : IconButton(
+                    tooltip: tr('清除'),
+                    iconSize: 18,
+                    icon: Icon(Icons.cancel, color: colors.muted),
+                    onPressed: () {
+                      controller!.clear();
+                      onChanged?.call('');
+                    },
+                  ),
+          ),
         ),
       ),
     );
@@ -431,6 +641,26 @@ class AqAddButton extends StatelessWidget {
     child: const Icon(Icons.add, size: 28),
   );
 }
+
+/// [showDialog], settling from slightly smaller as it fades in, like the
+/// context menu. Reduced motion: it only fades.
+Future<T?> showAqDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+}) => showDialog<T>(
+  context: context,
+  animationStyle: const AnimationStyle(duration: ReaderMotion.navigation),
+  builder: (context) => ScaleTransition(
+    scale: (ModalRoute.of(context)?.animation ?? kAlwaysCompleteAnimation)
+        .drive(
+          Tween(
+            begin: MediaQuery.disableAnimationsOf(context) ? 1.0 : .94,
+            end: 1.0,
+          ).chain(CurveTween(curve: ReaderMotion.curve)),
+        ),
+    child: Builder(builder: builder),
+  ),
+);
 
 /// One row of an [showAqContextMenu] panel.
 class AqMenuAction<T> {

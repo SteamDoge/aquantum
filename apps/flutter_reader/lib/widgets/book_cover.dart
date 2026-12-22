@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../data/models.dart';
 import '../data/reader_api.dart';
+import '../design/motion.dart';
 import 'comic_page.dart';
 import '../l10n/l10n.dart';
 
@@ -130,6 +131,18 @@ class _BookCoverState extends State<BookCover> {
                 r.data!,
                 fit: BoxFit.cover,
                 cacheWidth: 320,
+                gaplessPlayback: true,
+                frameBuilder: (context, picture, frame, _) => AnimatedSwitcher(
+                  duration: ReaderMotion.duration(
+                    context,
+                    ReaderMotion.navigation,
+                  ),
+                  layoutBuilder: (current, previous) => Stack(
+                    fit: StackFit.expand,
+                    children: [...previous, ?current],
+                  ),
+                  child: frame == null ? fallback : picture,
+                ),
                 errorBuilder: (_, _, _) => fallback,
               )
             : fallback,

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../design/widgets.dart';
 import '../plugins/plugin_manager.dart';
 import '../plugins/plugin_package.dart';
 import '../plugins/plugin_download.dart';
@@ -58,7 +59,7 @@ Future<void> importPluginLink(
   if (link == null || !link.startsWith('https://')) {
     final controller = TextEditingController();
     try {
-      link = await showDialog<String>(
+      link = await showAqDialog<String>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(tr('从链接安装插件')),
@@ -133,7 +134,7 @@ Future<void> confirmPluginImport(
   manager.checkImport(plugin);
   if (!context.mounted) return;
   final old = manager.records.where((r) => r.manifest.id == plugin.manifest.id);
-  final accepted = await showDialog<bool>(
+  final accepted = await showAqDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(old.isEmpty ? tr('导入插件') : tr('更新插件')),

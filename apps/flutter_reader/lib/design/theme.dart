@@ -2,6 +2,7 @@
 // Copyright (C) 2026 AQuantum Reader contributors.
 import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
+import 'motion.dart';
 
 /// Palettes change color only; shape, typography and motion remain shared.
 enum AqPalette {
@@ -213,6 +214,12 @@ ThemeData readerTheme(
   );
   return base.copyWith(
     extensions: [tokens],
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {
+        for (final platform in TargetPlatform.values)
+          platform: ReaderPageTransitions(fallbackColor: tokens.background),
+      },
+    ),
     textTheme: t.copyWith(
       // Large title: the one strong element at the top of every page.
       headlineLarge: t.headlineLarge?.copyWith(
@@ -312,6 +319,7 @@ ThemeData readerTheme(
           fontWeight: FontWeight.w600,
         ),
         shape: RoundedSuperellipseBorder(borderRadius: radius12),
+        foregroundBuilder: ReaderMotion.press,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -319,6 +327,7 @@ ThemeData readerTheme(
         minimumSize: const Size(48, 48),
         side: BorderSide(color: tokens.line),
         shape: RoundedSuperellipseBorder(borderRadius: radius12),
+        foregroundBuilder: ReaderMotion.press,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -329,10 +338,13 @@ ThemeData readerTheme(
           fontWeight: FontWeight.w500,
         ),
         shape: RoundedSuperellipseBorder(borderRadius: radius12),
+        foregroundBuilder: ReaderMotion.press,
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
-      style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+      style: IconButton.styleFrom(
+        minimumSize: const Size(48, 48),
+      ).copyWith(foregroundBuilder: ReaderMotion.press),
     ),
     // The round add button shared with ASpan.
     floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -372,18 +384,12 @@ ThemeData readerTheme(
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
-        backgroundColor: tokens.backgroundEnd,
-        // The selected segment is lifted above the track: white in light,
-        // a lighter grey in dark (the dark panel is darker than the track).
-        selectedBackgroundColor: dark
-            ? Color.alphaBlend(
-                text.withValues(alpha: .16),
-                tokens.backgroundEnd,
-              )
-            : tokens.panel,
+        // AqSegments paints the track and the sliding selection underneath.
+        backgroundColor: Colors.transparent,
+        selectedBackgroundColor: Colors.transparent,
         selectedForegroundColor: text,
         foregroundColor: text,
-        side: BorderSide(color: tokens.backgroundEnd, width: 2),
+        side: BorderSide.none,
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(10),
         ),

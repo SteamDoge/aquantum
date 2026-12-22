@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
+import '../design/motion.dart';
 import '../features/feature_registry.dart';
 import 'navigation_glass.dart';
 
@@ -421,12 +422,13 @@ class _DockButtonState extends State<_DockButton> {
               },
             ),
           },
-          child: Container(
+          child: AnimatedContainer(
             key: ValueKey('nav-${widget.feature.id}'),
+            duration: ReaderMotion.duration(context, ReaderMotion.feedback),
             decoration: ShapeDecoration(
-              color: widget.hover
-                  ? colors.onSurface.withValues(alpha: .045)
-                  : null,
+              color: colors.onSurface.withValues(
+                alpha: widget.hover ? .045 : 0,
+              ),
               shape: RoundedSuperellipseBorder(
                 borderRadius: BorderRadius.circular(28),
                 side: BorderSide(
@@ -436,35 +438,39 @@ class _DockButtonState extends State<_DockButton> {
               ),
             ),
             child: ExcludeSemantics(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Transform.translate(
-                    offset: Offset(0, -1.5 * widget.lift),
-                    child: Transform.scale(
-                      scale: 1 + .1 * widget.lift,
-                      child: Icon(
-                        widget.feature.icon,
-                        color: foreground,
-                        size: 25,
+              child: TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: foreground),
+                duration: ReaderMotion.duration(context, ReaderMotion.feedback),
+                builder: (context, foreground, _) => Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Transform.translate(
+                      offset: Offset(0, -1.5 * widget.lift),
+                      child: Transform.scale(
+                        scale: 1 + .1 * widget.lift,
+                        child: Icon(
+                          widget.feature.icon,
+                          color: foreground,
+                          size: 25,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    widget.feature.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: foreground,
-                      fontSize: 11.5,
-                      height: 1.2,
-                      fontWeight: widget.preview
-                          ? FontWeight.w600
-                          : FontWeight.w500,
+                    const SizedBox(height: 3),
+                    Text(
+                      widget.feature.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: foreground,
+                        fontSize: 11.5,
+                        height: 1.2,
+                        fontWeight: widget.preview
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

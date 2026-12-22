@@ -2,6 +2,7 @@
 // Copyright (C) 2026 AQuantum Reader contributors.
 import 'package:flutter/material.dart';
 import 'plugin_api.dart';
+import '../design/widgets.dart';
 import '../l10n/l10n.dart';
 
 /// One native result surface for every renderer; null means no visible result.
@@ -11,7 +12,7 @@ Future<void> showPluginResult(
   String? result,
 ) async {
   if (!context.mounted || result == null) return;
-  await showDialog<void>(
+  await showAqDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(action.name),

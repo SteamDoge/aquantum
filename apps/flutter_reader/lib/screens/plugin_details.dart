@@ -3,6 +3,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import '../design/widgets.dart';
 import '../data/models.dart' show sizeLabel;
 import '../plugins/plugin_manager.dart';
 import '../plugins/plugin_package.dart';
@@ -165,7 +166,7 @@ Future<void> showPluginDetails(
 }
 
 Future<bool?> _confirm(BuildContext context, String title, String message) =>
-    showDialog<bool>(
+    showAqDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),

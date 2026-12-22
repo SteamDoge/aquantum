@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 AQuantum Reader contributors.
 import 'package:flutter/material.dart';
+import '../design/motion.dart';
+import '../design/widgets.dart';
 import 'reader_settings.dart';
 import '../l10n/l10n.dart';
 
@@ -68,10 +70,34 @@ class _ArticleSettingsPanelState extends State<ArticleSettingsPanel> {
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(36),
               ),
-              child: Row(
+              child: Stack(
                 children: [
-                  for (var i = 0; i < values.length; i++)
-                    Expanded(child: spacingChoice(i, values, selected, apply)),
+                  Positioned.fill(
+                    child: AqSlidingHighlight(
+                      index: values.indexOf(selected),
+                      count: values.length,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surface,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: .10),
+                              blurRadius: 8,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      for (var i = 0; i < values.length; i++)
+                        Expanded(
+                          child: spacingChoice(i, values, selected, apply),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -96,25 +122,10 @@ class _ArticleSettingsPanelState extends State<ArticleSettingsPanel> {
         onTap: () => change(() => apply(values[index])),
         borderRadius: BorderRadius.circular(36),
         child: Center(
-          child: AnimatedContainer(
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 120),
+          child: Container(
             width: 64,
             height: 64,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: active ? colors.surface : Colors.transparent,
-              shape: BoxShape.circle,
-              boxShadow: active
-                  ? [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: .10),
-                        blurRadius: 8,
-                      ),
-                    ]
-                  : null,
-            ),
             child: Text(
               [tr('较小'), tr('适中'), tr('较大'), tr('最大')][index],
               style: TextStyle(
@@ -132,15 +143,10 @@ class _ArticleSettingsPanelState extends State<ArticleSettingsPanel> {
     String value,
     List<(String, String)> options,
     ValueChanged<String> apply,
-  ) => SegmentedButton<String>(
-    expandedInsets: EdgeInsets.zero,
-    showSelectedIcon: false,
-    segments: [
-      for (final (id, label) in options)
-        ButtonSegment(value: id, label: Text(label)),
-    ],
-    selected: {value},
-    onSelectionChanged: (v) => change(() => apply(v.single)),
+  ) => AqSegments(
+    value: value,
+    options: options,
+    onChanged: (v) => change(() => apply(v)),
   );
 
   /// Day and night choices are saved separately, but only the background
@@ -171,7 +177,11 @@ class _ArticleSettingsPanelState extends State<ArticleSettingsPanel> {
                       onTap: () =>
                           change(() => p.selectBackground(keys[i], dark: dark)),
                       borderRadius: BorderRadius.circular(10),
-                      child: Container(
+                      child: AnimatedContainer(
+                        duration: ReaderMotion.duration(
+                          context,
+                          ReaderMotion.feedback,
+                        ),
                         height: 48,
                         decoration: BoxDecoration(
                           color: (dark
@@ -184,12 +194,18 @@ class _ArticleSettingsPanelState extends State<ArticleSettingsPanel> {
                                 : Theme.of(context).colorScheme.outlineVariant,
                           ),
                         ),
-                        child: active == keys[i]
-                            ? Icon(
-                                Icons.check,
-                                color: dark ? Colors.white : Colors.black,
-                              )
-                            : null,
+                        child: AnimatedSwitcher(
+                          duration: ReaderMotion.duration(
+                            context,
+                            ReaderMotion.feedback,
+                          ),
+                          child: active == keys[i]
+                              ? Icon(
+                                  Icons.check,
+                                  color: dark ? Colors.white : Colors.black,
+                                )
+                              : null,
+                        ),
                       ),
                     ),
                   ),
@@ -202,7 +218,16 @@ class _ArticleSettingsPanelState extends State<ArticleSettingsPanel> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: ReaderMotion.duration(context, ReaderMotion.navigation),
+    switchInCurve: ReaderMotion.arrive,
+    switchOutCurve: ReaderMotion.depart,
+    layoutBuilder: (current, previous) =>
+        Stack(fit: StackFit.expand, children: [...previous, ?current]),
+    child: KeyedSubtree(key: ValueKey(page), child: content(context)),
+  );
+
+  Widget content(BuildContext context) {
     if (page == 2) {
       return Column(
         children: [
@@ -340,14 +365,21 @@ class _ArticleSettingsPanelState extends State<ArticleSettingsPanel> {
               p.continuous = v != 'paged';
             },
           ),
-          if (paged && widget.showEffects) ...[
-            const SizedBox(height: 8),
-            segments(p.turnEffect, [
-              ('slide', tr('平移翻页')),
-              ('cover', tr('覆盖翻页')),
-              ('curl', tr('仿真翻页')),
-            ], (v) => p.turnEffect = v),
-          ],
+          AnimatedSize(
+            duration: ReaderMotion.navigation,
+            curve: ReaderMotion.curve,
+            alignment: Alignment.topCenter,
+            child: paged && widget.showEffects
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: segments(p.turnEffect, [
+                      ('slide', tr('平移翻页')),
+                      ('cover', tr('覆盖翻页')),
+                      ('curl', tr('仿真翻页')),
+                    ], (v) => p.turnEffect = v),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
           const Divider(height: 32),
           Row(
             children: [

@@ -894,7 +894,7 @@ class _ReaderScreenState extends State<_CoreReaderScreen>
 
   Future<void> addNote() async {
     final result = await withOverlay(
-      () => showDialog<String>(
+      () => showAqDialog<String>(
         context: context,
         builder: (_) => const NoteDialog(),
       ),
@@ -934,7 +934,7 @@ class _ReaderScreenState extends State<_CoreReaderScreen>
         return;
       }
       final target = await withOverlay(
-        () => showDialog<Map<String, dynamic>>(
+        () => showAqDialog<Map<String, dynamic>>(
           context: context,
           builder: (context) => AlertDialog(
             title: Text(tr('关联笔记')),

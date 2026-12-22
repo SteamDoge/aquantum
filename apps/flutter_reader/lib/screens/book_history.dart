@@ -49,7 +49,7 @@ class _BookHistoryScreenState extends State<BookHistoryScreen> {
   }
 
   Future<void> restore(Map<String, dynamic> operation) async {
-    final accepted = await showDialog<bool>(
+    final accepted = await showAqDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(tr('撤销此书籍修改？')),

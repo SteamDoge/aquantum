@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../design/widgets.dart';
 import '../dashboard/reading_tracker.dart';
 import '../data/document_resource.dart';
 import '../data/models.dart';
@@ -363,7 +364,7 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
   Future<void> addNote() async {
     String? text;
     await overlay(() async {
-      text = await showDialog<String>(
+      text = await showAqDialog<String>(
         context: context,
         builder: (_) => const NoteDialog(),
       );
@@ -418,7 +419,7 @@ class _DocumentReaderScreenState extends State<DocumentReaderScreen>
     }
     String? anchor;
     await overlay(() async {
-      anchor = await showDialog<String>(
+      anchor = await showAqDialog<String>(
         context: context,
         builder: (sheet) => AlertDialog(
           title: Text(tr('关联笔记')),

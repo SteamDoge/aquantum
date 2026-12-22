@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import '../design/widgets.dart';
 import '../data/models.dart';
 import '../data/reader_api.dart';
 import '../reader/continuous_progress.dart';
@@ -190,7 +191,7 @@ class _MarkdownContentState extends State<MarkdownContent> {
       }
       return;
     }
-    await showDialog<void>(
+    await showAqDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(tr('文档链接')),

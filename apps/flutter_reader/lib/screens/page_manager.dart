@@ -103,7 +103,7 @@ class _PageManagerScreenState extends State<PageManagerScreen> {
     final candidates = book.pages
         .where((p) => !selected.contains(p['id']))
         .toList();
-    final target = await showDialog<String>(
+    final target = await showAqDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(tr('移动到目标页之前')),
@@ -133,7 +133,7 @@ class _PageManagerScreenState extends State<PageManagerScreen> {
   }
 
   Future<void> export(bool cut) async {
-    final accepted = await showDialog<bool>(
+    final accepted = await showAqDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(cut ? tr('剪切导出所选页？') : tr('导出所选页')),
@@ -158,7 +158,7 @@ class _PageManagerScreenState extends State<PageManagerScreen> {
         'value': DateTime.now().millisecondsSinceEpoch,
       }),
     );
-    final name = await showDialog<String>(
+    final name = await showAqDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(tr('导出文件名')),

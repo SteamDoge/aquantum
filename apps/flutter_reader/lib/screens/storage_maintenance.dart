@@ -148,7 +148,7 @@ class _StorageMaintenanceScreenState extends State<StorageMaintenanceScreen> {
   }
 
   Future<bool> confirm(String title, String? body, String action) async =>
-      await showDialog<bool>(
+      await showAqDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
           title: Text(title),

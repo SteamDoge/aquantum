@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../design/motion.dart';
+import '../design/widgets.dart';
 import '../features/feature_registry.dart';
 import 'navigation_controller.dart';
 import 'navigation_preferences.dart';
@@ -195,6 +196,8 @@ class _DesktopRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final pages = items.where((f) => f.id != FeatureRegistry.me).toList();
+    final index = pages.indexWhere((f) => f.id == selected);
     return AnimatedContainer(
       key: const ValueKey('desktop-navigation'),
       // Leave 48px hit targets after the panel and destination borders.
@@ -228,9 +231,16 @@ class _DesktopRail extends StatelessWidget {
                       tooltip: expanded ? tr('收起导航') : tr('展开导航'),
                       onPressed: onToggleExpanded,
                       color: scheme.onSurfaceVariant,
-                      icon: Icon(
-                        expanded ? Icons.menu_open : Icons.menu,
-                        size: 22,
+                      icon: AnimatedSwitcher(
+                        duration: ReaderMotion.duration(
+                          context,
+                          ReaderMotion.navigation,
+                        ),
+                        child: Icon(
+                          expanded ? Icons.menu_open : Icons.menu,
+                          key: ValueKey(expanded),
+                          size: 22,
+                        ),
                       ),
                     ),
                     if (expanded)
@@ -250,19 +260,53 @@ class _DesktopRail extends StatelessWidget {
                 child: ListView(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   children: [
-                    for (final feature in items.where(
-                      (f) => f.id != FeatureRegistry.me,
-                    ))
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 2),
-                        child: _Destination(
-                          feature: feature,
-                          selected: selected == feature.id,
-                          vertical: false,
-                          compact: !expanded,
-                          onTap: () => onOpen(feature.id),
+                    Stack(
+                      children: [
+                        // Me sits below the list: the highlight leaves
+                        // towards it and fades while Me fills in.
+                        if (pages.isNotEmpty)
+                          Positioned.fill(
+                            child: AnimatedOpacity(
+                              opacity: index < 0 ? 0 : 1,
+                              duration: ReaderMotion.duration(
+                                context,
+                                ReaderMotion.navigation,
+                              ),
+                              child: AqSlidingHighlight(
+                                index: index < 0 ? pages.length - 1 : index,
+                                count: pages.length,
+                                axis: Axis.vertical,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 2),
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(10),
+                                      color: scheme.primaryContainer,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final feature in pages)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 2),
+                                child: _Destination(
+                                  feature: feature,
+                                  selected: selected == feature.id,
+                                  filled: false,
+                                  vertical: false,
+                                  compact: !expanded,
+                                  onTap: () => onOpen(feature.id),
+                                ),
+                              ),
+                          ],
                         ),
-                      ),
+                      ],
+                    ),
                     if (expanded && projectTree != null)
                       Material(
                         type: MaterialType.transparency,
@@ -294,11 +338,15 @@ class _DesktopRail extends StatelessWidget {
 
 class _Destination extends StatelessWidget {
   final AppFeature feature;
+
+  /// Whether the selection fills this item itself, without a shared highlight.
+  final bool filled;
   final bool selected, vertical, compact;
   final VoidCallback onTap;
   const _Destination({
     required this.feature,
     required this.selected,
+    this.filled = true,
     required this.vertical,
     this.compact = false,
     required this.onTap,
@@ -331,7 +379,9 @@ class _Destination extends StatelessWidget {
           curve: ReaderMotion.curve,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            color: selected ? scheme.primaryContainer : Colors.transparent,
+            color: selected && filled
+                ? scheme.primaryContainer
+                : scheme.primaryContainer.withValues(alpha: 0),
           ),
           child: Material(
             type: MaterialType.transparency,

@@ -261,6 +261,7 @@ class _LibraryScreenState extends State<LibraryScreen>
                         children: [
                           for (final b in archived)
                             AqRow(
+                              key: ValueKey(b.id),
                               title: b.title,
                               subtitle: b.label,
                               trailing: IconButton(
@@ -398,15 +399,16 @@ class _LibraryScreenState extends State<LibraryScreen>
               unawaited(
                 Navigator.of(context)
                     .push(
-                      ReaderMotion.route<void>(
-                        context,
-                        (_) => ReaderScreen(
+                      MaterialPageRoute<void>(
+                        settings: RouteSettings(
+                          name: '/plugin-read/${session.book.id}',
+                        ),
+                        builder: (_) => ReaderScreen(
                           api: session.api,
                           book: session.book,
                           initialPosition: session.position,
                           plugins: plugins,
                         ),
-                        '/plugin-read/${session.book.id}',
                       ),
                     )
                     .then<void>(
@@ -501,10 +503,10 @@ class _LibraryScreenState extends State<LibraryScreen>
   }
 
   Future<void> customizeNavigation() => Navigator.of(context).push<void>(
-    ReaderMotion.route<void>(
-      context,
-      (_) => NavigationEditor(navigation: navigation, initialProfile: profile),
-      '/navigation',
+    MaterialPageRoute(
+      settings: const RouteSettings(name: '/navigation'),
+      builder: (_) =>
+          NavigationEditor(navigation: navigation, initialProfile: profile),
     ),
   );
 
@@ -688,7 +690,7 @@ class _LibraryScreenState extends State<LibraryScreen>
 
   Future<void> createProject() async {
     var candidate = '';
-    final name = await showDialog<String>(
+    final name = await showAqDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('新建项目')),
@@ -756,15 +758,14 @@ class _LibraryScreenState extends State<LibraryScreen>
     );
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     await Navigator.of(context).push(
-      ReaderMotion.route<void>(
-        context,
-        (_) => ReaderScreen(
+      MaterialPageRoute<void>(
+        settings: RouteSettings(name: '/read/${book.id}'),
+        builder: (_) => ReaderScreen(
           api: widget.api,
           book: book,
           initialPosition: position ?? library!.position(book),
           plugins: plugins,
         ),
-        '/read/${book.id}',
       ),
     );
     if (mounted) ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -881,13 +882,27 @@ class _LibraryScreenState extends State<LibraryScreen>
                           ),
                       ],
                     ),
-              child: Column(
+              child: Stack(
                 children: [
-                  if (busy) const LinearProgressIndicator(minHeight: 2),
-                  Expanded(
+                  Positioned.fill(
                     child: navigation.ready
                         ? FeatureHost(registry: features, selected: selected)
                         : const Center(child: CircularProgressIndicator()),
+                  ),
+                  // Lies over the page, so starting work does not shift it.
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    child: AnimatedSwitcher(
+                      duration: ReaderMotion.duration(
+                        context,
+                        ReaderMotion.navigation,
+                      ),
+                      child: busy
+                          ? const LinearProgressIndicator(minHeight: 2)
+                          : null,
+                    ),
                   ),
                 ],
               ),

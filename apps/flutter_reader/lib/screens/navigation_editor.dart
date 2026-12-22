@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../features/feature_registry.dart';
 import '../navigation/navigation_controller.dart';
 import '../navigation/navigation_preferences.dart';
+import '../design/motion.dart';
 import '../design/widgets.dart';
 import '../l10n/l10n.dart';
 
@@ -38,7 +39,7 @@ class _NavigationEditorState extends State<NavigationEditor> {
   }
 
   Future<void> reset() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAqDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('恢复此平台的默认导航？')),
@@ -85,16 +86,26 @@ class _NavigationEditorState extends State<NavigationEditor> {
                           : tr('桌面端'),
                     ),
                     selected: profile == option,
-                    onSelected: saving
-                        ? null
-                        : (_) => setState(() {
-                            profile = option;
-                            error = null;
-                          }),
+                    // Ignored rather than disabled: a save is too short to
+                    // change the chip's look for.
+                    onSelected: (_) {
+                      if (saving) return;
+                      setState(() {
+                        profile = option;
+                        error = null;
+                      });
+                    },
                   ),
               ],
             ),
-            if (saving) const LinearProgressIndicator(),
+            // Reserved, so saving a move does not shift the rows.
+            SizedBox(
+              height: 3,
+              child: AnimatedSwitcher(
+                duration: ReaderMotion.duration(context, ReaderMotion.feedback),
+                child: saving ? const LinearProgressIndicator() : null,
+              ),
+            ),
             if (error != null || navigation.loadErrors[profile] != null)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
@@ -103,75 +114,81 @@ class _NavigationEditorState extends State<NavigationEditor> {
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 21),
             Text(
               tr('已显示'),
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
             ),
-            for (var index = 0; index < visible.length; index++)
-              ListTile(
-                key: ValueKey('edit-${visible[index].id}'),
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(visible[index].icon),
-                title: Text(visible[index].name),
-                trailing: visible[index].id == FeatureRegistry.me
-                    ? const Icon(Icons.lock_outline)
-                    : Wrap(
-                        children: [
-                          IconButton(
-                            tooltip: tr('上移{value}', {
-                              'value': visible[index].name,
-                            }),
-                            onPressed: saving || index == 0
-                                ? null
-                                : () {
-                                    final ids = visible
-                                        .map((f) => f.id)
-                                        .toList();
-                                    final id = ids.removeAt(index);
-                                    ids.insert(index - 1, id);
-                                    update(
-                                      () => navigation.reorder(profile, ids),
-                                    );
-                                  },
-                            icon: const Icon(Icons.arrow_upward),
+            AqReflowColumn(
+              children: [
+                for (var index = 0; index < visible.length; index++)
+                  ListTile(
+                    key: ValueKey('edit-${visible[index].id}'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(visible[index].icon),
+                    title: Text(visible[index].name),
+                    trailing: visible[index].id == FeatureRegistry.me
+                        ? const Icon(Icons.lock_outline)
+                        : Wrap(
+                            children: [
+                              IconButton(
+                                tooltip: tr('上移{value}', {
+                                  'value': visible[index].name,
+                                }),
+                                onPressed: saving || index == 0
+                                    ? null
+                                    : () {
+                                        final ids = visible
+                                            .map((f) => f.id)
+                                            .toList();
+                                        final id = ids.removeAt(index);
+                                        ids.insert(index - 1, id);
+                                        update(
+                                          () =>
+                                              navigation.reorder(profile, ids),
+                                        );
+                                      },
+                                icon: const Icon(Icons.arrow_upward),
+                              ),
+                              IconButton(
+                                tooltip: tr('下移{value}', {
+                                  'value': visible[index].name,
+                                }),
+                                onPressed: saving || index >= visible.length - 2
+                                    ? null
+                                    : () {
+                                        final ids = visible
+                                            .map((f) => f.id)
+                                            .toList();
+                                        final id = ids.removeAt(index);
+                                        ids.insert(index + 1, id);
+                                        update(
+                                          () =>
+                                              navigation.reorder(profile, ids),
+                                        );
+                                      },
+                                icon: const Icon(Icons.arrow_downward),
+                              ),
+                              IconButton(
+                                tooltip: tr('隐藏{value}', {
+                                  'value': visible[index].name,
+                                }),
+                                onPressed: saving
+                                    ? null
+                                    : () => update(
+                                        () => navigation.pin(
+                                          profile,
+                                          visible[index].id,
+                                          false,
+                                        ),
+                                      ),
+                                icon: const Icon(Icons.remove_circle_outline),
+                              ),
+                            ],
                           ),
-                          IconButton(
-                            tooltip: tr('下移{value}', {
-                              'value': visible[index].name,
-                            }),
-                            onPressed: saving || index >= visible.length - 2
-                                ? null
-                                : () {
-                                    final ids = visible
-                                        .map((f) => f.id)
-                                        .toList();
-                                    final id = ids.removeAt(index);
-                                    ids.insert(index + 1, id);
-                                    update(
-                                      () => navigation.reorder(profile, ids),
-                                    );
-                                  },
-                            icon: const Icon(Icons.arrow_downward),
-                          ),
-                          IconButton(
-                            tooltip: tr('隐藏{value}', {
-                              'value': visible[index].name,
-                            }),
-                            onPressed: saving
-                                ? null
-                                : () => update(
-                                    () => navigation.pin(
-                                      profile,
-                                      visible[index].id,
-                                      false,
-                                    ),
-                                  ),
-                            icon: const Icon(Icons.remove_circle_outline),
-                          ),
-                        ],
-                      ),
-              ),
+                  ),
+              ],
+            ),
             const SizedBox(height: 24),
             for (final id
                 in navigation
@@ -195,24 +212,29 @@ class _NavigationEditorState extends State<NavigationEditor> {
               tr('可添加'),
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
             ),
-            for (final feature in hidden)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(feature.icon),
-                title: Text(feature.name),
-                subtitle: feature.source == 'core'
-                    ? null
-                    : Text(feature.source),
-                trailing: IconButton(
-                  tooltip: tr('添加{name}', {'name': feature.name}),
-                  onPressed: saving
-                      ? null
-                      : () => update(
-                          () => navigation.pin(profile, feature.id, true),
-                        ),
-                  icon: const Icon(Icons.add_circle_outline),
-                ),
-              ),
+            AqReflowColumn(
+              children: [
+                for (final feature in hidden)
+                  ListTile(
+                    key: ValueKey('add-${feature.id}'),
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(feature.icon),
+                    title: Text(feature.name),
+                    subtitle: feature.source == 'core'
+                        ? null
+                        : Text(feature.source),
+                    trailing: IconButton(
+                      tooltip: tr('添加{name}', {'name': feature.name}),
+                      onPressed: saving
+                          ? null
+                          : () => update(
+                              () => navigation.pin(profile, feature.id, true),
+                            ),
+                      icon: const Icon(Icons.add_circle_outline),
+                    ),
+                  ),
+              ],
+            ),
             const SizedBox(height: 24),
             Align(
               alignment: Alignment.centerLeft,

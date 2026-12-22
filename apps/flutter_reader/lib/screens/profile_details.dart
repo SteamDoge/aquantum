@@ -26,17 +26,12 @@ class ThemeModeControl extends StatelessWidget {
     required this.onChanged,
   });
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    child: SegmentedButton<ThemeMode>(
-      showSelectedIcon: false,
-      segments: [
-        for (final value in ThemeMode.values)
-          ButtonSegment(value: value, label: Text(themeModeLabel(value))),
-      ],
-      selected: {mode},
-      onSelectionChanged: (value) => onChanged(value.first),
-    ),
+  Widget build(BuildContext context) => AqSegments(
+    value: mode,
+    options: [
+      for (final value in ThemeMode.values) (value, themeModeLabel(value)),
+    ],
+    onChanged: onChanged,
   );
 }
 

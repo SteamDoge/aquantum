@@ -21,18 +21,32 @@ class FeatureHost extends StatefulWidget {
 class _FeatureHostState extends State<FeatureHost>
     with SingleTickerProviderStateMixin {
   final Set<String> visited = {};
-  late final AnimationController transition = AnimationController(
-    vsync: this,
-    value: 1,
+
+  /// The page still fading out; it takes no input and then goes offstage.
+  String? leaving;
+  late final AnimationController transition =
+      AnimationController(
+        vsync: this,
+        value: 1,
+        duration: ReaderMotion.navigation,
+      )..addStatusListener((status) {
+        if (status.isCompleted) setState(() => leaving = null);
+      });
+  late final Animation<double> arrive = transition.drive(
+    CurveTween(curve: ReaderMotion.arrive),
+  );
+  late final Animation<double> leave = ReverseAnimation(
+    transition,
+  ).drive(CurveTween(curve: ReaderMotion.depart));
+  late final Animation<Offset> rise = arrive.drive(
+    Tween(begin: const Offset(0, .012), end: Offset.zero),
   );
   @override
   void didUpdateWidget(FeatureHost oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.selected != widget.selected) {
-      transition.duration = ReaderMotion.duration(
-        context,
-        ReaderMotion.navigation,
-      );
+    if (oldWidget.selected != widget.selected &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      leaving = oldWidget.selected;
       transition.forward(from: 0);
     }
   }
@@ -47,28 +61,44 @@ class _FeatureHostState extends State<FeatureHost>
   Widget build(BuildContext context) {
     visited.add(widget.selected);
     visited.removeWhere((id) => widget.registry[id] == null);
-    return FadeTransition(
-      opacity: transition,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          for (final feature in widget.registry.all.where(
-            (feature) => visited.contains(feature.id),
-          ))
-            Offstage(
-              key: ValueKey(feature.id),
-              offstage: widget.selected != feature.id,
-              child: TickerMode(
-                enabled: widget.selected == feature.id,
-                child: FocusScope(
-                  canRequestFocus: widget.selected == feature.id,
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (final feature in widget.registry.all.where(
+          (feature) => visited.contains(feature.id),
+        ))
+          _page(feature, widget.selected == feature.id),
+      ],
+    );
+  }
+
+  Widget _page(AppFeature feature, bool selected) {
+    final shown = selected || leaving == feature.id;
+    return Offstage(
+      key: ValueKey(feature.id),
+      offstage: !shown,
+      child: IgnorePointer(
+        ignoring: !selected,
+        child: ExcludeSemantics(
+          excluding: !selected,
+          child: TickerMode(
+            enabled: shown,
+            child: FocusScope(
+              canRequestFocus: selected,
+              child: FadeTransition(
+                opacity: selected ? arrive : leave,
+                child: SlideTransition(
+                  position: selected
+                      ? rise
+                      : const AlwaysStoppedAnimation(Offset.zero),
                   child: RepaintBoundary(
                     child: Builder(builder: feature.builder),
                   ),
                 ),
               ),
             ),
-        ],
+          ),
+        ),
       ),
     );
   }

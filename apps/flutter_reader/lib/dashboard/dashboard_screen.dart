@@ -24,10 +24,9 @@ class DashboardScreen extends StatelessWidget {
     this.onImport,
   });
   Future<void> edit(BuildContext context) => Navigator.of(context).push<void>(
-    ReaderMotion.route(
-      context,
-      (_) => DashboardEditor(registry: registry, layout: layout),
-      '/dashboard/${page.name}/edit',
+    MaterialPageRoute(
+      settings: RouteSettings(name: '/dashboard/${page.name}/edit'),
+      builder: (_) => DashboardEditor(registry: registry, layout: layout),
     ),
   );
   @override
@@ -265,7 +264,7 @@ class DashboardEditor extends StatelessWidget {
   }
 
   Future<void> restore(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAqDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(tr('恢复默认组件布局？')),
@@ -311,134 +310,146 @@ class DashboardEditor extends StatelessWidget {
           const SizedBox(height: 20),
           if (layout.error != null) Text(layout.error!),
           Text(tr('当前布局'), style: TextStyle(fontSize: 20)),
-          for (final (index, item) in layout.items.indexed)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+          AqReflowColumn(
+            children: [
+              for (final (index, item) in layout.items.indexed)
+                Card(
+                  key: ValueKey(item.id),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(
-                            registry[item.id]?.name ??
-                                tr('已停用组件 {id}', {'id': item.id}),
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: tr('上移'),
-                          onPressed: index == 0 || layout.busy
-                              ? null
-                              : () => perform(context, () {
-                                  final next = [...layout.items];
-                                  next[index - 1] = item;
-                                  next[index] = layout.items[index - 1];
-                                  return layout.save(next);
-                                }),
-                          icon: const Icon(Icons.arrow_upward),
-                        ),
-                        IconButton(
-                          tooltip: tr('下移'),
-                          onPressed:
-                              index == layout.items.length - 1 || layout.busy
-                              ? null
-                              : () => perform(context, () {
-                                  final next = [...layout.items];
-                                  next[index + 1] = item;
-                                  next[index] = layout.items[index + 1];
-                                  return layout.save(next);
-                                }),
-                          icon: const Icon(Icons.arrow_downward),
-                        ),
-                        IconButton(
-                          tooltip: tr('移除组件'),
-                          onPressed: layout.busy
-                              ? null
-                              : () => perform(
-                                  context,
-                                  () => layout.save(
-                                    layout.items
-                                        .where((e) => e != item)
-                                        .toList(),
-                                  ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                registry[item.id]?.name ??
+                                    tr('已停用组件 {id}', {'id': item.id}),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
                                 ),
-                          icon: const Icon(Icons.close),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: tr('上移'),
+                              onPressed: index == 0 || layout.busy
+                                  ? null
+                                  : () => perform(context, () {
+                                      final next = [...layout.items];
+                                      next[index - 1] = item;
+                                      next[index] = layout.items[index - 1];
+                                      return layout.save(next);
+                                    }),
+                              icon: const Icon(Icons.arrow_upward),
+                            ),
+                            IconButton(
+                              tooltip: tr('下移'),
+                              onPressed:
+                                  index == layout.items.length - 1 ||
+                                      layout.busy
+                                  ? null
+                                  : () => perform(context, () {
+                                      final next = [...layout.items];
+                                      next[index + 1] = item;
+                                      next[index] = layout.items[index + 1];
+                                      return layout.save(next);
+                                    }),
+                              icon: const Icon(Icons.arrow_downward),
+                            ),
+                            IconButton(
+                              tooltip: tr('移除组件'),
+                              onPressed: layout.busy
+                                  ? null
+                                  : () => perform(
+                                      context,
+                                      () => layout.save(
+                                        layout.items
+                                            .where((e) => e != item)
+                                            .toList(),
+                                      ),
+                                    ),
+                              icon: const Icon(Icons.close),
+                            ),
+                          ],
                         ),
+                        if (registry[item.id] != null)
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              DropdownButton<String>(
+                                value:
+                                    registry[item.id]!.styles.contains(
+                                      item.style,
+                                    )
+                                    ? item.style
+                                    : registry[item.id]!.styles.first,
+                                items: registry[item.id]!.styles
+                                    .map(
+                                      (s) => DropdownMenuItem(
+                                        value: s,
+                                        child: Text(
+                                          s == 'compact'
+                                              ? tr('紧凑样式')
+                                              : tr('详细样式'),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: layout.busy
+                                    ? null
+                                    : (s) => perform(
+                                        context,
+                                        () => layout.save([
+                                          for (final e in layout.items)
+                                            e == item ? e.copy(style: s) : e,
+                                        ]),
+                                      ),
+                              ),
+                              FilterChip(
+                                label: Text(tr('宽屏整行')),
+                                selected: item.wide,
+                                onSelected: layout.busy
+                                    ? null
+                                    : (v) => perform(
+                                        context,
+                                        () => layout.save([
+                                          for (final e in layout.items)
+                                            e == item ? e.copy(wide: v) : e,
+                                        ]),
+                                      ),
+                              ),
+                              if (registry[item.id]!.supportsLimit)
+                                DropdownButton<int>(
+                                  value: item.limit,
+                                  items: {1, 3, 5, 10, 20, item.limit}
+                                      .map(
+                                        (n) => DropdownMenuItem(
+                                          value: n,
+                                          child: Text(tr('显示 {n} 条', {'n': n})),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: layout.busy
+                                      ? null
+                                      : (n) => perform(
+                                          context,
+                                          () => layout.save([
+                                            for (final e in layout.items)
+                                              e == item ? e.copy(limit: n) : e,
+                                          ]),
+                                        ),
+                                ),
+                            ],
+                          ),
                       ],
                     ),
-                    if (registry[item.id] != null)
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          DropdownButton<String>(
-                            value:
-                                registry[item.id]!.styles.contains(item.style)
-                                ? item.style
-                                : registry[item.id]!.styles.first,
-                            items: registry[item.id]!.styles
-                                .map(
-                                  (s) => DropdownMenuItem(
-                                    value: s,
-                                    child: Text(
-                                      s == 'compact' ? tr('紧凑样式') : tr('详细样式'),
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: layout.busy
-                                ? null
-                                : (s) => perform(
-                                    context,
-                                    () => layout.save([
-                                      for (final e in layout.items)
-                                        e == item ? e.copy(style: s) : e,
-                                    ]),
-                                  ),
-                          ),
-                          FilterChip(
-                            label: Text(tr('宽屏整行')),
-                            selected: item.wide,
-                            onSelected: layout.busy
-                                ? null
-                                : (v) => perform(
-                                    context,
-                                    () => layout.save([
-                                      for (final e in layout.items)
-                                        e == item ? e.copy(wide: v) : e,
-                                    ]),
-                                  ),
-                          ),
-                          if (registry[item.id]!.supportsLimit)
-                            DropdownButton<int>(
-                              value: item.limit,
-                              items: {1, 3, 5, 10, 20, item.limit}
-                                  .map(
-                                    (n) => DropdownMenuItem(
-                                      value: n,
-                                      child: Text(tr('显示 {n} 条', {'n': n})),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: layout.busy
-                                  ? null
-                                  : (n) => perform(
-                                      context,
-                                      () => layout.save([
-                                        for (final e in layout.items)
-                                          e == item ? e.copy(limit: n) : e,
-                                      ]),
-                                    ),
-                            ),
-                        ],
-                      ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
+            ],
+          ),
           const SizedBox(height: 20),
           Text(tr('可用组件'), style: TextStyle(fontSize: 20)),
           for (final d in registry.all.where(
@@ -464,10 +475,16 @@ class DashboardEditor extends StatelessWidget {
                           ),
                         ]),
                       ),
-                icon: Icon(
-                  layout.items.any((i) => i.id == d.id)
-                      ? Icons.check
-                      : Icons.add,
+                icon: AnimatedSwitcher(
+                  duration: ReaderMotion.duration(
+                    context,
+                    ReaderMotion.navigation,
+                  ),
+                  transitionBuilder: (child, animation) =>
+                      ScaleTransition(scale: animation, child: child),
+                  child: layout.items.any((i) => i.id == d.id)
+                      ? const Icon(Icons.check, key: ValueKey(true))
+                      : const Icon(Icons.add, key: ValueKey(false)),
                 ),
               ),
             ),
